@@ -67,7 +67,7 @@ export function Shell({ title, subtitle, children, actions }: { title: string; s
   );
 }
 
-export function StepNav({ prev, next, nextLabel, disabled, hint }: { prev?: string; next?: string; nextLabel?: string; disabled?: boolean; hint?: string }) {
+export function StepNav({ prev, next, nextLabel, disabled, hint }: { prev?: string; next?: string; nextLabel?: string; disabled?: boolean; hint?: string | undefined }) {
   return (
     <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t pt-6">
       {prev ? <Button variant="outline" asChild><Link to={prev}>← Back</Link></Button> : <span />}

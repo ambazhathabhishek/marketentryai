@@ -57,10 +57,10 @@ export const COUNTRIES: { code: string; name: string; eu: boolean }[] = [
   ["LV", "Latvia"], ["LT", "Lithuania"], ["LU", "Luxembourg"], ["MT", "Malta"], ["NL", "Netherlands"],
   ["PL", "Poland"], ["PT", "Portugal"], ["RO", "Romania"], ["SK", "Slovakia"], ["SI", "Slovenia"],
   ["ES", "Spain"], ["SE", "Sweden"],
-].map(([code, name]) => ({ code, name, eu: true }))
+].map(([code, name]) => ({ code: code!, name: name!, eu: true }))
   .concat(
     [["GB", "United Kingdom"], ["CH", "Switzerland"], ["NO", "Norway"], ["IS", "Iceland"], ["LI", "Liechtenstein"]]
-      .map(([code, name]) => ({ code, name, eu: false })),
+      .map(([code, name]) => ({ code: code!, name: name!, eu: false })),
   );
 
 export const countryName = (c: string) => COUNTRIES.find((x) => x.code === c)?.name ?? c;
@@ -117,11 +117,11 @@ export function normalizeWeights(cs: Criterion[]): Criterion[] {
     return cs.map((c, i) => ({ ...c, weight: base + (i < 100 - base * cs.length ? 1 : 0) }));
   }
   const raw = cs.map((c) => (c.weight / total) * 100);
-  const floors = raw.map(Math.floor);
+  const floors = raw.map((x) => Math.floor(x));
   let rem = 100 - floors.reduce((a, b) => a + b, 0);
-  const order = raw.map((r, i) => [r - floors[i], i] as const).sort((a, b) => b[0] - a[0]);
-  for (const [, i] of order) { if (rem <= 0) break; floors[i]++; rem--; }
-  return cs.map((c, i) => ({ ...c, weight: floors[i] }));
+  const order = raw.map((r, i) => [r - floors[i]!, i] as const).sort((a, b) => b[0] - a[0]);
+  for (const [, i] of order) { if (rem <= 0) break; floors[i]!++; rem--; }
+  return cs.map((c, i) => ({ ...c, weight: floors[i]! }));
 }
 
 /** Set one weight and rebalance the others proportionally so the total stays 100. */
@@ -131,14 +131,14 @@ export function setWeightBalanced(cs: Criterion[], id: string, v: number): Crite
   const oTotal = others.reduce((s, c) => s + c.weight, 0);
   const scaled = others.map((c) => ({ ...c, weight: oTotal > 0 ? (c.weight / oTotal) * target : target / others.length }));
   const fixed = scaled.length ? largestRemainder(scaled.map((c) => c.weight), target) : [];
-  return cs.map((c) => (c.id === id ? { ...c, weight: v } : { ...c, weight: fixed[others.findIndex((o) => o.id === c.id)] }));
+  return cs.map((c) => (c.id === id ? { ...c, weight: v } : { ...c, weight: fixed[others.findIndex((o) => o.id === c.id)]! }));
 }
 
 function largestRemainder(vals: number[], target: number) {
-  const floors = vals.map(Math.floor);
+  const floors = vals.map((x) => Math.floor(x));
   let rem = target - floors.reduce((a, b) => a + b, 0);
-  const order = vals.map((r, i) => [r - floors[i], i] as const).sort((a, b) => b[0] - a[0]);
-  for (const [, i] of order) { if (rem <= 0) break; floors[i]++; rem--; }
+  const order = vals.map((r, i) => [r - floors[i]!, i] as const).sort((a, b) => b[0] - a[0]);
+  for (const [, i] of order) { if (rem <= 0) break; floors[i]!++; rem--; }
   return floors;
 }
 

@@ -44,8 +44,8 @@ function DataPage() {
     const next = structuredClone(state.data);
     for (const [i, line] of rows.entries()) {
       const cols = line.split(",").map((c) => c.trim().replace(/^"|"$/g, ""));
-      if (i === 0 && cols[0].toLowerCase() === "country") continue;
-      const [cc, cid, val, source = "", year = "", notes = ""] = cols;
+      if (i === 0 && cols[0]?.toLowerCase() === "country") continue;
+      const [cc = "", cid = "", val = "", source = "", year = "", notes = ""] = cols;
       const code = cc?.toUpperCase();
       const n = val === "" ? null : Number(val);
       if (!state.countries.includes(code) || !state.criteria.some((c) => c.id === cid) || (n !== null && !Number.isFinite(n))) { bad++; continue; }
@@ -58,7 +58,7 @@ function DataPage() {
   };
 
   if (state.countries.length === 0) return <Shell title="Market data"><p className="text-muted-foreground">Select markets first.</p><StepNav prev="/markets" /></Shell>;
-  const active = state.countries.includes(tab) ? tab : state.countries[0];
+  const active = state.countries.includes(tab) ? tab : state.countries[0]!;
 
   return (
     <Shell

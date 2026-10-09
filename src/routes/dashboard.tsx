@@ -123,7 +123,7 @@ function Dashboard() {
                 </thead>
                 <tbody>
                   {state.criteria.map((cr, ci) => {
-                    const cells = order.map((c) => c.breakdown[ci]);
+                    const cells = order.map((c) => c.breakdown[ci]!);
                     const best = Math.max(...cells.map((b) => b.normalized ?? -1));
                     return (
                       <tr key={cr.id} className="border-b last:border-0">
@@ -183,7 +183,7 @@ function Dashboard() {
               {state.criteria.map((c) => (
                 <div key={c.id}>
                   <div className="mb-1.5 flex justify-between text-xs"><Tip text={c.description}>{c.name}</Tip><span className="num">{c.weight}%</span></div>
-                  <Slider value={[c.weight]} min={0} max={100} step={1} onValueChange={([v]) => update((s) => ({ ...s, criteria: setWeightBalanced(s.criteria, c.id, v) }))} />
+                  <Slider value={[c.weight]} min={0} max={100} step={1} onValueChange={([v = 0]) => update((s) => ({ ...s, criteria: setWeightBalanced(s.criteria, c.id, v) }))} />
                 </div>
               ))}
             </div>

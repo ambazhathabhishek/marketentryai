@@ -7,7 +7,7 @@ export interface CriterionResult {
   raw: number | null;
   normalized: number | null; // 0-100
   contribution: number | null; // normalized × weight / 100
-  reason?: string;
+  reason?: string | undefined;
 }
 
 export interface CountryResult {
@@ -41,26 +41,25 @@ export function compute(state: AppState): Results {
   const { criteria, countries, data, feasibility } = state;
   const totalWeight = criteria.reduce((s, c) => s + c.weight, 0);
 
-  const norms: Record<string, Record<string, { n: number | null; reason?: string }>> = {};
+  const norms: Record<string, Record<string, { n: number | null; reason?: string | undefined }>> = {};
   for (const c of criteria) {
     const vals = countries.map((k) => data[k]?.[c.id]?.value ?? null);
     const present = vals.filter((v): v is number => v !== null);
     const min = Math.min(...present), max = Math.max(...present);
     countries.forEach((k, i) => {
-      const v = vals[i];
-      norms[k] ??= {};
-      if (v === null) return (norms[k][c.id] = { n: null, reason: "Not provided" });
-      if (c.unit === "score") return (norms[k][c.id] = { n: ((Math.min(5, Math.max(1, v)) - 1) / 4) * 100 });
-      if (present.length < 2) return (norms[k][c.id] = { n: null, reason: "Needs data from ≥2 countries to compare" });
-      if (max === min) return (norms[k][c.id] = { n: 100 });
-      const n = c.direction === "higher" ? ((v - min) / (max - min)) * 100 : ((max - v) / (max - min)) * 100;
-      norms[k][c.id] = { n };
+      const v = vals[i] ?? null;
+      const row = (norms[k] ??= {});
+      if (v === null) row[c.id] = { n: null, reason: "Not provided" };
+      else if (c.unit === "score") row[c.id] = { n: ((Math.min(5, Math.max(1, v)) - 1) / 4) * 100 };
+      else if (present.length < 2) row[c.id] = { n: null, reason: "Needs data from ≥2 countries to compare" };
+      else if (max === min) row[c.id] = { n: 100 };
+      else row[c.id] = { n: c.direction === "higher" ? ((v - min) / (max - min)) * 100 : ((max - v) / (max - min)) * 100 };
     });
   }
 
   const results: CountryResult[] = countries.map((k) => {
     const breakdown: CriterionResult[] = criteria.map((c) => {
-      const { n, reason } = norms[k][c.id];
+      const { n, reason } = norms[k]![c.id]!;
       return { criterion: c, raw: data[k]?.[c.id]?.value ?? null, normalized: n, contribution: n === null ? null : (n * c.weight) / 100, reason };
     });
     const covered = breakdown.filter((b) => b.normalized !== null && b.criterion.weight > 0);
