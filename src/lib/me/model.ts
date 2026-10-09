@@ -130,10 +130,7 @@ export function setWeightBalanced(cs: Criterion[], id: string, v: number): Crite
   const target = 100 - v;
   const oTotal = others.reduce((s, c) => s + c.weight, 0);
   const scaled = others.map((c) => ({ ...c, weight: oTotal > 0 ? (c.weight / oTotal) * target : target / others.length }));
-  const norm = scaled.length ? normalizeWeights(scaled).map((c) => ({ ...c, weight: target === 0 ? 0 : c.weight })) : [];
-  // normalizeWeights targets 100; rescale to target with integer rounding
   const fixed = scaled.length ? largestRemainder(scaled.map((c) => c.weight), target) : [];
-  void norm;
   return cs.map((c) => (c.id === id ? { ...c, weight: v } : { ...c, weight: fixed[others.findIndex((o) => o.id === c.id)] }));
 }
 
