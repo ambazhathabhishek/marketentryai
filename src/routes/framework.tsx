@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { Plus, Trash2, Scale, RotateCcw } from "lucide-react";
+import { Plus, Trash2, Scale, RotateCcw, Sparkles, SlidersHorizontal, ShieldAlert } from "lucide-react";
+import { recommend, sameWeights, REGULATED } from "@/lib/me/weights";
+import { toast } from "sonner";
 import { Shell, StepNav } from "@/components/me/Shell";
 import { useStore } from "@/lib/me/store";
 import { normalizeWeights, templateFor, type Criterion, type Direction, type Unit } from "@/lib/me/model";
@@ -29,7 +31,15 @@ function FrameworkPage() {
   const { state, update } = useStore();
   const cs = state.criteria;
   const total = cs.reduce((s, c) => s + c.weight, 0);
-  const setCs = (f: (c: Criterion[]) => Criterion[]) => update((s) => ({ ...s, criteria: f(s.criteria) }));
+  const setCs = (f: (c: Criterion[]) => Criterion[]) => update((s) => ({ ...s, criteria: f(s.criteria), weightMode: "custom" }));
+  const rec = recommend(state.profile, cs);
+  const isRec = sameWeights(cs, rec.criteria);
+  const [mode, setMode] = useState<"recommended" | "custom">(state.weightMode);
+  const applyRec = () => {
+    if (!isRec && state.weightMode === "custom" && !confirm("Replace your current weights with the recommended weights?")) return;
+    update((s) => ({ ...s, criteria: rec.criteria, weightMode: "recommended" }));
+    toast.success("Recommended weights applied");
+  };
   const [nc, setNc] = useState({ name: "", description: "", unit: "score" as Unit, direction: "higher" as Direction });
 
   return (
@@ -43,6 +53,54 @@ function FrameworkPage() {
         </div>
       }
     >
+      <div className="mb-6 grid gap-3 sm:grid-cols-2" role="tablist">
+        {([["recommended", Sparkles, "Use recommended weights", "Beginner-friendly. Suggested from your profile with transparent rules."], ["custom", SlidersHorizontal, "Customize weights", "Set each weight yourself."]] as const).map(([m, Icon, t, d]) => (
+          <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)}
+            className={`card-elevated card-hover flex items-start gap-3 p-4 text-left ${mode === m ? "border-teal ring-1 ring-teal" : ""}`}>
+            <Icon className={`mt-0.5 h-5 w-5 ${mode === m ? "text-teal" : "text-muted-foreground"}`} />
+            <span><span className="block font-medium">{t}</span><span className="text-sm text-muted-foreground">{d}</span></span>
+          </button>
+        ))}
+      </div>
+
+      {REGULATED.includes(state.profile.category) && (
+        <div className="mb-6 flex gap-3 rounded-xl border border-warning/40 bg-warning-soft p-4 text-sm">
+          <ShieldAlert className="h-5 w-5 shrink-0 text-warning" />
+          <p><b>{state.profile.category} is a regulated category.</b> Record licensing and compliance requirements as feasibility checks for every market — they are tracked separately from attractiveness scores.</p>
+        </div>
+      )}
+
+      {mode === "recommended" && (
+        <section className="card-elevated mb-6 p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-xl">Recommended weights</h2>
+              <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Starting from the {state.profile.businessModel} template, weights are multiplied by documented factors for your objective, stage and category, then normalized to exactly 100%.</p>
+            </div>
+            <Button onClick={applyRec} disabled={isRec}>{isRec ? "Applied" : "Accept recommended weights"}</Button>
+          </div>
+          <ul className="mt-4 space-y-1 text-sm">
+            {rec.applied.length ? rec.applied.map((a) => <li key={a} className="text-muted-foreground">• {a}</li>) : <li className="text-muted-foreground">• No objective, stage or category set in your profile — the plain template weights are suggested.</li>}
+          </ul>
+          <div className="mt-5 divide-y rounded-lg border">
+            {rec.criteria.map((c) => {
+              const cur = cs.find((x) => x.id === c.id)?.weight;
+              return (
+                <div key={c.id} className="grid gap-1 p-3 sm:grid-cols-[1fr_auto] sm:items-center">
+                  <div>
+                    <p className="text-sm font-medium">{c.name}</p>
+                    <p className="text-xs text-muted-foreground">{c.description}</p>
+                    {rec.reasons[c.id] && <p className="mt-1 text-xs text-teal">{rec.reasons[c.id]!.join(" · ")}</p>}
+                  </div>
+                  <div className="num text-right"><span className="text-lg">{c.weight}%</span>{cur !== undefined && cur !== c.weight && <span className="block text-xs text-muted-foreground">current {cur}%</span>}</div>
+                </div>
+              );
+            })}
+          </div>
+          <p className="mt-4 text-xs text-muted-foreground">Disclaimer: these weights are strategic heuristics, not empirically validated optimal values. Review them against your own priorities.</p>
+        </section>
+      )}
+
       <div className={`card-elevated mb-6 flex flex-wrap items-center gap-4 p-5 ${total === 100 ? "" : "border-warning"}`}>
         <div className="flex-1 min-w-48">
           <div className="mb-2 flex justify-between text-sm"><span>Total weight</span><span className={`num font-medium ${total === 100 ? "text-success" : "text-warning"}`}>{total}%</span></div>
@@ -51,9 +109,10 @@ function FrameworkPage() {
         <p className="text-sm text-muted-foreground">{total === 100 ? "Weights are valid." : total > 100 ? `Remove ${total - 100}% or normalize.` : `Add ${100 - total}% or normalize.`}</p>
       </div>
 
+      {mode === "custom" && <h2 className="mb-3 text-xl">Your weights</h2>}
       <div className="space-y-3">
         {cs.map((c) => (
-          <div key={c.id} className="card-elevated grid gap-4 p-5 md:grid-cols-[1fr_auto]">
+          <div key={c.id} className="card-elevated card-hover grid gap-4 p-5 md:grid-cols-[1fr_auto]">
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="font-sans text-base font-semibold">{c.name}</h3>
