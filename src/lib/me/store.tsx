@@ -11,7 +11,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) setState({ ...initialState(), ...JSON.parse(raw) });
+      if (raw) { const init = initialState(); const saved = JSON.parse(raw); setState({ ...init, ...saved, profile: { ...init.profile, ...saved.profile } }); }
     } catch { /* ignore corrupt storage */ }
     setHydrated(true);
   }, []);

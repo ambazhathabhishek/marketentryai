@@ -78,7 +78,7 @@ function Dashboard() {
                 {(c.blocked.length > 0 || c.unverified.length > 0) && (
                   <div className="mt-3 space-y-1 text-xs">
                     {c.blocked.length > 0 && <p className="flex items-center gap-1.5 text-destructive"><Ban className="h-3.5 w-3.5" />{c.blocked.length} blocked requirement(s)</p>}
-                    {c.unverified.length > 0 && <p className="flex items-center gap-1.5 text-accent-foreground"><AlertTriangle className="h-3.5 w-3.5" />{c.unverified.length} unverified requirement(s)</p>}
+                    {c.unverified.length > 0 && <p className="flex items-center gap-1.5 text-warning-text"><AlertTriangle className="h-3.5 w-3.5" />{c.unverified.length} unverified requirement(s)</p>}
                   </div>
                 )}
               </div>
@@ -153,7 +153,7 @@ function Dashboard() {
                 <h3 className="mb-3 text-lg">{flag(c.country)} {countryName(c.country)}</h3>
                 <List title="Strengths" empty="No criterion scored ≥ 60" items={c.strengths.map((b) => `${b.criterion.name} (${fmt(b.normalized, 0)})`)} cls="text-success" />
                 <List title="Weaknesses" empty="No criterion scored ≤ 40" items={c.weaknesses.map((b) => `${b.criterion.name} (${fmt(b.normalized, 0)})`)} cls="text-destructive" />
-                <List title="Market-entry risks" empty="All feasibility checks verified" items={[...c.blocked.map((l) => `Blocked: ${l}`), ...c.unverified.map((l) => `Unverified: ${l}`)]} cls="text-accent-foreground" />
+                <List title="Market-entry risks" empty="All feasibility checks verified" items={[...c.blocked.map((l) => `Blocked: ${l}`), ...c.unverified.map((l) => `Unverified: ${l}`)]} cls="text-warning-text" />
                 {c.breakdown.some((b) => b.normalized === null) && <List title="Missing data" items={c.breakdown.filter((b) => b.normalized === null).map((b) => `${b.criterion.name} — ${b.reason}`)} cls="text-muted-foreground" />}
               </div>
             ))}

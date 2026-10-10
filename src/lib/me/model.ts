@@ -17,7 +17,22 @@ export interface DataPoint {
   source: string;
   year: string;
   notes: string;
+  /** Optional evidence type; inferred from source when absent (older data). */
+  origin?: Origin | undefined;
+  guided?: GuidedAnswer | undefined;
 }
+
+export type Origin = "public" | "estimate" | "assumption";
+export interface GuidedAnswer {
+  answers: Record<string, number>; // question id -> 0 (no), 1 (partly), 2 (yes)
+  override: number | null;
+  justification: string;
+}
+export const originOf = (p: DataPoint): Origin | "missing" =>
+  p.value === null ? "missing" : p.origin ?? (p.source.trim() ? "public" : "assumption");
+export const ORIGIN_LABEL: Record<Origin | "missing", string> = {
+  public: "Public statistic", estimate: "Company estimate", assumption: "User assumption", missing: "Not provided",
+};
 
 export type CheckStatus = "Verified" | "Unverified" | "Blocked";
 export interface FeasibilityCheck {
@@ -38,6 +53,10 @@ export interface Profile {
   objective: string;
   budget: string;
   acv: string;
+  targetSegments: string[];
+  targetCustom: string;
+  subPrice: string;
+  billing: "Monthly" | "Annual";
 }
 
 export interface AppState {
@@ -48,6 +67,7 @@ export interface AppState {
   data: Record<string, Record<string, DataPoint>>;
   feasibility: Record<string, FeasibilityCheck[]>;
   illustrative: boolean;
+  weightMode: "recommended" | "custom";
 }
 
 export const COUNTRIES: { code: string; name: string; eu: boolean }[] = [
@@ -100,13 +120,14 @@ export const defaultChecks = (): FeasibilityCheck[] =>
 export const emptyPoint = (): DataPoint => ({ value: null, source: "", year: "", notes: "" });
 
 export const initialState = (): AppState => ({
-  profile: { companyName: "", product: "", businessModel: "B2B", category: "", targetCustomers: "", stage: "", homeCountry: "", objective: "", budget: "", acv: "" },
+  profile: { companyName: "", product: "", businessModel: "B2B", category: "", targetCustomers: "", stage: "", homeCountry: "", objective: "", budget: "", acv: "", targetSegments: [], targetCustom: "", subPrice: "", billing: "Monthly" },
   countries: [],
   criteriaModel: "B2B",
   criteria: templateFor("B2B"),
   data: {},
   feasibility: {},
   illustrative: false,
+  weightMode: "custom",
 });
 
 /** Proportionally scale weights to total 100 using largest-remainder rounding. */

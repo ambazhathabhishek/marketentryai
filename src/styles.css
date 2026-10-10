@@ -51,6 +51,9 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-teal: var(--teal);
+  --color-teal-soft: var(--teal-soft);
+  --color-warning-text: var(--warning-text);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
@@ -72,39 +75,43 @@
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(0.985 0.004 85);
-  --foreground: oklch(0.22 0.03 255);
+  --background: oklch(0.982 0.004 95);
+  --foreground: oklch(0.21 0.035 255);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.03 255);
+  --card-foreground: oklch(0.21 0.035 255);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.03 255);
-  --primary: oklch(0.33 0.08 255);
+  --popover-foreground: oklch(0.21 0.035 255);
+  --primary: oklch(0.29 0.065 255);
   --primary-foreground: oklch(0.98 0.005 85);
-  --secondary: oklch(0.955 0.008 85);
-  --secondary-foreground: oklch(0.28 0.04 255);
-  --muted: oklch(0.96 0.006 85);
-  --muted-foreground: oklch(0.5 0.025 255);
-  --accent: oklch(0.94 0.04 75);
-  --accent-foreground: oklch(0.35 0.08 60);
+  --secondary: oklch(0.955 0.008 220);
+  --secondary-foreground: oklch(0.29 0.065 255);
+  --muted: oklch(0.958 0.006 95);
+  --muted-foreground: oklch(0.49 0.025 250);
+  --accent: oklch(0.94 0.03 190);
+  --accent-foreground: oklch(0.4 0.07 195);
   --destructive: oklch(0.56 0.2 27);
   --destructive-foreground: oklch(0.98 0 0);
-  --success: oklch(0.55 0.12 160);
-  --success-soft: oklch(0.95 0.04 160);
+  --success: oklch(0.52 0.09 175);
+  --success-soft: oklch(0.95 0.03 175);
   --warning: oklch(0.62 0.14 65);
   --warning-soft: oklch(0.96 0.05 80);
   --danger-soft: oklch(0.95 0.035 27);
-  --border: oklch(0.91 0.008 85);
-  --input: oklch(0.89 0.01 85);
-  --ring: oklch(0.33 0.08 255);
-  --chart-1: oklch(0.38 0.09 255);
-  --chart-2: oklch(0.66 0.13 65);
-  --chart-3: oklch(0.58 0.1 175);
-  --chart-4: oklch(0.55 0.12 20);
-  --chart-5: oklch(0.6 0.06 290);
+  --border: oklch(0.91 0.008 240);
+  --input: oklch(0.88 0.012 240);
+  --ring: oklch(0.52 0.08 195);
+  --chart-1: oklch(0.32 0.07 255);
+  --chart-2: oklch(0.58 0.08 190);
+  --chart-3: oklch(0.7 0.11 75);
+  --chart-4: oklch(0.5 0.05 230);
+  --chart-5: oklch(0.75 0.06 190);
   --shadow-card: 0 1px 2px oklch(0.22 0.03 255 / 4%), 0 8px 24px -12px oklch(0.22 0.03 255 / 12%);
   --font-display: "Newsreader", Georgia, serif;
   --font-sans: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --teal: oklch(0.52 0.08 195);
+  --teal-soft: oklch(0.95 0.025 195);
+  --warning-text: oklch(0.45 0.1 60);
+  --shadow-hover: 0 2px 4px oklch(0.21 0.035 255 / 5%), 0 14px 32px -14px oklch(0.21 0.035 255 / 20%);
 }
 
 @layer base {
@@ -126,6 +133,10 @@
   border: 1px solid var(--border);
   border-radius: calc(var(--radius) + 4px);
   box-shadow: var(--shadow-card);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+@utility card-hover {
+  &:hover { box-shadow: var(--shadow-hover); border-color: color-mix(in oklab, var(--teal) 30%, var(--border)); }
 }
 @utility num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 @utility fade-in-up { animation: fade-up 0.35s ease-out both; }

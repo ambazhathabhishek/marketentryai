@@ -21,7 +21,7 @@ export function illustrativeState(): AppState {
   return {
     profile: {
       companyName: "Example Co. (illustrative)", product: "Hypothetical HR onboarding SaaS for SMBs", businessModel: "B2B",
-      category: "HRTech", targetCustomers: "SMB", stage: "Early-stage", homeCountry: "Ireland", objective: "Revenue Growth", budget: "600000", acv: "6000",
+      category: "HRTech", targetCustomers: "SMB", stage: "Early-stage", homeCountry: "Ireland", objective: "Revenue Growth", budget: "600000", acv: "6000", targetSegments: ["SMEs"], targetCustom: "", subPrice: "", billing: "Monthly",
     },
     countries: ["FR", "DE", "NL"],
     criteriaModel: "B2B",
@@ -29,5 +29,6 @@ export function illustrativeState(): AppState {
     data,
     feasibility: { FR: fz("FR"), DE: fz("DE"), NL: fz("NL") },
     illustrative: true,
+    weightMode: "custom",
   };
 }
