@@ -58,7 +58,7 @@ function FrameworkPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="font-sans text-base font-semibold">{c.name}</h3>
                 <span className="rounded bg-secondary px-2 py-0.5 text-[11px] text-secondary-foreground">{UNIT_LABEL[c.unit]}</span>
-                <span className={`rounded px-2 py-0.5 text-[11px] ${c.direction === "higher" ? "bg-success-soft text-success" : "bg-warning-soft text-accent-foreground"}`}>{c.direction === "higher" ? "Higher is better" : "Lower is better"}</span>
+                <span className={`rounded px-2 py-0.5 text-[11px] ${c.direction === "higher" ? "bg-success-soft text-success" : "bg-warning-soft text-warning-text"}`}>{c.direction === "higher" ? "Higher is better" : "Lower is better"}</span>
                 {c.custom && <span className="rounded bg-accent px-2 py-0.5 text-[11px] text-accent-foreground">Custom</span>}
               </div>
               <p className="mt-1 text-sm text-muted-foreground">{c.description}</p>

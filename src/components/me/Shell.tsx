@@ -35,8 +35,8 @@ export function Shell({ title, subtitle, children, actions }: { title: string; s
               const active = i === idx, done = i < idx;
               return (
                 <li key={s.to}>
-                  <Link to={s.to} className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm transition-colors ${active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>
-                    <span className={`num flex h-5 w-5 items-center justify-center rounded-full border text-[11px] ${active ? "border-primary-foreground/40" : done ? "border-success bg-success-soft text-success" : ""}`}>
+                  <Link to={s.to} className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm transition-colors ${active ? "bg-primary text-primary-foreground shadow-sm" : done ? "text-foreground hover:bg-secondary" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>
+                    <span className={`num flex h-5 w-5 items-center justify-center rounded-full border text-[11px] ${active ? "border-primary-foreground/40" : done ? "border-teal bg-teal-soft text-teal" : ""}`}>
                       {done ? <Check className="h-3 w-3" /> : i + 1}
                     </span>
                     {s.label}
@@ -46,17 +46,20 @@ export function Shell({ title, subtitle, children, actions }: { title: string; s
             })}
           </ol>
         </nav>
+        <div className="h-0.5 w-full bg-border/60" aria-hidden>
+          <div className="h-full bg-teal transition-all duration-500" style={{ width: `${((Math.max(idx, 0) + 1) / STEPS.length) * 100}%` }} />
+        </div>
       </header>
       {state.illustrative && (
-        <div className="border-b bg-warning-soft px-4 py-2 text-center text-xs text-accent-foreground">
+        <div className="border-b bg-warning-soft px-4 py-2 text-center text-xs text-warning-text">
           Illustrative test inputs are loaded. All values are hypothetical and are <strong>not</strong> real market statistics.
         </div>
       )}
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="num mb-1 text-xs uppercase tracking-widest text-muted-foreground">Step {idx + 1} of 5</p>
-            <h1 className="text-3xl font-medium sm:text-4xl">{title}</h1>
+            <p className="num mb-2 text-xs uppercase tracking-widest text-teal">Step {idx + 1} of 5 · {STEPS[idx]?.label}</p>
+            <h1 className="text-3xl font-medium leading-tight sm:text-[2.6rem]">{title}</h1>
             {subtitle && <p className="mt-2 max-w-2xl text-muted-foreground">{subtitle}</p>}
           </div>
           {actions}
