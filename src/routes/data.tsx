@@ -1,12 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { Upload, Eraser, Plus, Trash2 } from "lucide-react";
+import { Upload, Eraser, Plus, Trash2, LayoutList, Table2, HelpCircle } from "lucide-react";
 import { Shell, StepNav } from "@/components/me/Shell";
+import { GuidedDialog } from "@/components/me/GuidedDialog";
 import { useStore } from "@/lib/me/store";
-import { countryName, emptyPoint, flag, type CheckStatus, type Criterion, type DataPoint } from "@/lib/me/model";
+import { countryName, emptyPoint, flag, originOf, ORIGIN_LABEL, type CheckStatus, type Criterion, type DataPoint, type Origin } from "@/lib/me/model";
+import { GUIDANCE, GUIDES } from "@/lib/me/guided";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/data")({
@@ -25,18 +29,34 @@ export const Route = createFileRoute("/data")({
 
 const STATUS_STYLE: Record<CheckStatus, string> = {
   Verified: "bg-success-soft text-success border-success/30",
-  Unverified: "bg-warning-soft text-accent-foreground border-warning/30",
+  Unverified: "bg-warning-soft text-warning-text border-warning/30",
   Blocked: "bg-danger-soft text-destructive border-destructive/30",
 };
+const ORIGIN_STYLE: Record<Origin | "missing", string> = {
+  public: "bg-success-soft text-success",
+  estimate: "bg-teal-soft text-teal",
+  assumption: "bg-warning-soft text-warning-text",
+  missing: "bg-danger-soft text-destructive",
+};
+const ORIGIN_HELP: Record<Origin | "missing", string> = {
+  public: "From an official or published source (e.g. Eurostat, national statistics). Add the source and year.",
+  estimate: "Your company's own calculation or internal data, e.g. revenue potential or expected CAC.",
+  assumption: "A judgement or rough guess without a source. Validate before deciding.",
+  missing: "No value yet. Excluded from scoring — never estimated for you.",
+};
+
+type SetPoint = (k: string, id: string, patch: Partial<DataPoint>) => void;
 
 function DataPage() {
   const { state, update } = useStore();
   const fileRef = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState(state.countries[0] ?? "");
+  const [view, setView] = useState<"country" | "table">("country");
 
-  const setPoint = (k: string, id: string, patch: Partial<DataPoint>) =>
+  const setPoint: SetPoint = (k, id, patch) =>
     update((s) => ({ ...s, data: { ...s.data, [k]: { ...s.data[k], [id]: { ...(s.data[k]?.[id] ?? emptyPoint()), ...patch } } } }));
 
+  // CSV format (unchanged): country,criterion_id,value,source,year,notes
   const onCsv = async (f: File) => {
     const text = await f.text();
     const rows = text.split(/\r?\n/).filter((l) => l.trim());
@@ -46,7 +66,7 @@ function DataPage() {
       const cols = line.split(",").map((c) => c.trim().replace(/^"|"$/g, ""));
       if (i === 0 && cols[0]?.toLowerCase() === "country") continue;
       const [cc = "", cid = "", val = "", source = "", year = "", notes = ""] = cols;
-      const code = cc?.toUpperCase();
+      const code = cc.toUpperCase();
       const n = val === "" ? null : Number(val);
       if (!state.countries.includes(code) || !state.criteria.some((c) => c.id === cid) || (n !== null && !Number.isFinite(n))) { bad++; continue; }
       next[code] ??= {};
@@ -59,11 +79,13 @@ function DataPage() {
 
   if (state.countries.length === 0) return <Shell title="Market data"><p className="text-muted-foreground">Select markets first.</p><StepNav prev="/markets" /></Shell>;
   const active = state.countries.includes(tab) ? tab : state.countries[0]!;
+  const totalCells = state.countries.length * state.criteria.length;
+  const missingCells = state.countries.reduce((n, k) => n + state.criteria.filter((c) => state.data[k]?.[c.id]?.value == null).length, 0);
 
   return (
     <Shell
       title="Market data"
-      subtitle="Enter values you have researched. Empty fields stay marked “Not provided” and are excluded from scoring — never estimated."
+      subtitle="Enter the values you have. Empty fields stay “Not provided” and are excluded from scoring — never estimated."
       actions={
         <div className="flex flex-col items-end gap-1">
           <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) onCsv(f); e.target.value = ""; }} />
@@ -72,70 +94,163 @@ function DataPage() {
         </div>
       }
     >
-      <Tabs value={active} onValueChange={setTab}>
-        <TabsList className="mb-4 h-auto flex-wrap">
-          {state.countries.map((k) => {
-            const filled = state.criteria.filter((c) => state.data[k]?.[c.id]?.value != null).length;
-            return <TabsTrigger key={k} value={k} className="gap-2">{flag(k)} {countryName(k)} <span className="num text-xs text-muted-foreground">{filled}/{state.criteria.length}</span></TabsTrigger>;
-          })}
-        </TabsList>
-        {state.countries.map((k) => (
-          <TabsContent key={k} value={k} className="space-y-6">
-            <div className="card-elevated divide-y">
-              {state.criteria.map((c) => <Row key={c.id} c={c} p={state.data[k]?.[c.id] ?? emptyPoint()} set={(patch) => setPoint(k, c.id, patch)} />)}
+      <section className="card-elevated mb-6 p-5">
+        <p className="mb-3 text-sm font-medium">Four kinds of input</p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {(["public", "estimate", "assumption", "missing"] as const).map((o) => (
+            <div key={o} className="rounded-lg border p-3">
+              <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${ORIGIN_STYLE[o]}`}>{ORIGIN_LABEL[o]}</span>
+              <p className="mt-2 text-xs text-muted-foreground">{ORIGIN_HELP[o]}</p>
             </div>
-            <Feasibility k={k} />
-          </TabsContent>
-        ))}
-      </Tabs>
+          ))}
+        </div>
+      </section>
+
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground"><span className="num text-foreground">{missingCells}</span> of <span className="num">{totalCells}</span> values missing</p>
+        <div className="flex rounded-lg border bg-card p-0.5" role="tablist">
+          {([["country", LayoutList, "Country by country"], ["table", Table2, "Comparison table"]] as const).map(([v, Icon, l]) => (
+            <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}
+              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm transition-colors ${view === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+              <Icon className="h-4 w-4" />{l}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {view === "table" ? <CompareTable setPoint={setPoint} /> : (
+        <Tabs value={active} onValueChange={setTab}>
+          <TabsList className="mb-4 h-auto flex-wrap">
+            {state.countries.map((k) => {
+              const filled = state.criteria.filter((c) => state.data[k]?.[c.id]?.value != null).length;
+              return <TabsTrigger key={k} value={k} className="gap-2">{flag(k)} {countryName(k)} <span className={`num text-xs ${filled === state.criteria.length ? "text-success" : "text-muted-foreground"}`}>{filled}/{state.criteria.length}</span></TabsTrigger>;
+            })}
+          </TabsList>
+          {state.countries.map((k) => (
+            <TabsContent key={k} value={k} className="space-y-6">
+              <div className="card-elevated divide-y">
+                {state.criteria.map((c) => <Row key={c.id} c={c} k={k} p={state.data[k]?.[c.id] ?? emptyPoint()} set={(patch) => setPoint(k, c.id, patch)} />)}
+              </div>
+              <Feasibility k={k} />
+            </TabsContent>
+          ))}
+        </Tabs>
+      )}
       <StepNav prev="/framework" next="/dashboard" nextLabel="View dashboard" />
     </Shell>
   );
 }
 
-function Row({ c, p, set }: { c: Criterion; p: DataPoint; set: (patch: Partial<DataPoint>) => void }) {
-  const has = p.value !== null;
-  const sourced = has && p.source.trim();
+function ValueInput({ c, p, set, compact }: { c: Criterion; p: DataPoint; set: (patch: Partial<DataPoint>) => void; compact?: boolean }) {
+  if (c.unit === "score")
+    return (
+      <div className="flex gap-1">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button key={n} onClick={() => set({ value: p.value === n ? null : n, guided: undefined })}
+            className={`num rounded-md border text-sm transition-colors ${compact ? "h-7 w-7" : "h-9 w-9"} ${p.value === n ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:border-primary/40"}`}>{n}</button>
+        ))}
+        {p.value !== null && !Number.isInteger(p.value) && <span className="num self-center pl-1 text-xs text-teal">{p.value}</span>}
+      </div>
+    );
   return (
-    <div className="grid gap-3 p-4 lg:grid-cols-[1.3fr_1fr_1.4fr]">
+    <div className="relative w-full">
+      {c.unit === "currency" && <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">€</span>}
+      <Input type="number" min={0} max={c.unit === "percent" ? 100 : undefined} step="any"
+        className={`num ${compact ? "h-8 min-w-28" : ""} ${c.unit === "currency" ? "pl-7" : ""} ${c.unit === "percent" ? "pr-8" : ""} ${p.value === null ? "border-dashed" : ""}`}
+        placeholder="Not provided" value={p.value ?? ""}
+        onChange={(e) => { const raw = e.target.value; const n = raw === "" ? null : Number(raw); set({ value: n === null || !Number.isFinite(n) ? null : c.unit === "percent" ? Math.min(100, Math.max(0, n)) : Math.max(0, n) }); }} />
+      {c.unit === "percent" && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>}
+    </div>
+  );
+}
+
+function OriginTag({ p }: { p: DataPoint }) {
+  const o = originOf(p);
+  return <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${ORIGIN_STYLE[o]}`}>{ORIGIN_LABEL[o]}</span>;
+}
+
+function Row({ c, k, p, set }: { c: Criterion; k: string; p: DataPoint; set: (patch: Partial<DataPoint>) => void }) {
+  const has = p.value !== null;
+  const guide = GUIDANCE[c.id];
+  return (
+    <div className={`grid gap-3 p-4 lg:grid-cols-[1.3fr_1fr_1.4fr] ${has ? "" : "bg-danger-soft/30"}`}>
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium">{c.name}</span>
           <span className="num text-xs text-muted-foreground">{c.weight}%</span>
-          {!has ? <Tag cls="bg-muted text-muted-foreground">Not provided</Tag> : sourced ? <Tag cls="bg-success-soft text-success">Sourced</Tag> : <Tag cls="bg-warning-soft text-accent-foreground">User assumption</Tag>}
+          <OriginTag p={p} />
+          {guide && <Tooltip><TooltipTrigger aria-label="Guidance"><HelpCircle className="h-3.5 w-3.5 text-muted-foreground" /></TooltipTrigger><TooltipContent className="max-w-xs">{guide}</TooltipContent></Tooltip>}
         </div>
         <p className="mt-1 text-xs text-muted-foreground">{c.description}</p>
+        {has && (p.source || p.year) && <p className="mt-1 truncate text-xs text-foreground/70">Source: {p.source || "—"}{p.year ? ` (${p.year})` : ""}</p>}
       </div>
       <div className="flex items-center gap-2">
-        {c.unit === "score" ? (
-          <div className="flex gap-1">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button key={n} onClick={() => set({ value: p.value === n ? null : n })}
-                className={`num h-9 w-9 rounded-md border text-sm transition-colors ${p.value === n ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:border-primary/40"}`}>{n}</button>
-            ))}
-          </div>
-        ) : (
-          <div className="relative w-full">
-            {c.unit === "currency" && <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">€</span>}
-            <Input type="number" min={0} max={c.unit === "percent" ? 100 : undefined} step="any"
-              className={`num ${c.unit === "currency" ? "pl-7" : ""} ${c.unit === "percent" ? "pr-8" : ""}`}
-              placeholder="Not provided" value={p.value ?? ""}
-              onChange={(e) => { const raw = e.target.value; const n = raw === "" ? null : Number(raw); set({ value: n === null || !Number.isFinite(n) ? null : c.unit === "percent" ? Math.min(100, Math.max(0, n)) : Math.max(0, n) }); }} />
-            {c.unit === "percent" && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>}
-          </div>
-        )}
+        <ValueInput c={c} p={p} set={set} />
+        <GuidedDialog c={c} p={p} country={countryName(k)} onSave={set} compact />
         {has && <Button variant="ghost" size="icon" aria-label="Clear value" onClick={() => set(emptyPoint())}><Eraser className="h-4 w-4" /></Button>}
       </div>
       <div className="grid grid-cols-[1fr_5rem] gap-2">
         <Input maxLength={300} placeholder="Source name or URL" value={p.source} onChange={(e) => set({ source: e.target.value })} />
         <Input maxLength={10} placeholder="Year" value={p.year} onChange={(e) => set({ year: e.target.value })} />
-        <Input className="col-span-2" maxLength={500} placeholder="Notes" value={p.notes} onChange={(e) => set({ notes: e.target.value })} />
+        <Input maxLength={500} placeholder="Notes" value={p.notes} onChange={(e) => set({ notes: e.target.value })} />
+        <Select value={p.origin ?? "auto"} onValueChange={(v) => set({ origin: v === "auto" ? undefined : (v as Origin) })}>
+          <SelectTrigger className="h-9 px-2 text-xs" aria-label="Input type"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="auto">Auto</SelectItem>
+            <SelectItem value="public">Public</SelectItem>
+            <SelectItem value="estimate">Estimate</SelectItem>
+            <SelectItem value="assumption">Assumption</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
     </div>
   );
 }
 
-const Tag = ({ cls, children }: { cls: string; children: React.ReactNode }) => <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${cls}`}>{children}</span>;
+function CompareTable({ setPoint }: { setPoint: SetPoint }) {
+  const { state } = useStore();
+  return (
+    <div className="card-elevated overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b bg-secondary/50 text-left text-xs uppercase tracking-wider text-muted-foreground">
+            <th className="sticky left-0 bg-secondary/50 p-3 font-medium">Criterion</th>
+            {state.countries.map((k) => <th key={k} className="p-3 font-medium">{flag(k)} {countryName(k)}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {state.criteria.map((c) => (
+            <tr key={c.id} className="border-b last:border-0 align-top">
+              <td className="sticky left-0 bg-card p-3">
+                <div className="flex items-center gap-1.5 font-medium">
+                  {c.name}
+                  <Tooltip><TooltipTrigger aria-label="About this criterion"><HelpCircle className="h-3.5 w-3.5 text-muted-foreground" /></TooltipTrigger><TooltipContent className="max-w-xs">{c.description}{GUIDANCE[c.id] ? ` ${GUIDANCE[c.id]}` : ""}</TooltipContent></Tooltip>
+                </div>
+                <span className="num text-xs text-muted-foreground">{c.weight}%</span>
+              </td>
+              {state.countries.map((k) => {
+                const p = state.data[k]?.[c.id] ?? emptyPoint();
+                const set = (patch: Partial<DataPoint>) => setPoint(k, c.id, patch);
+                return (
+                  <td key={k} className={`min-w-44 p-3 ${p.value === null ? "bg-danger-soft/30" : ""}`}>
+                    <div className="flex items-center gap-1.5">
+                      <ValueInput c={c} p={p} set={set} compact />
+                      {GUIDES[c.id] && <GuidedDialog c={c} p={p} country={countryName(k)} onSave={set} compact />}
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                      <OriginTag p={p} />
+                      {p.value !== null && <span className="truncate text-[11px] text-muted-foreground" title={p.source}>{p.source ? `${p.source.slice(0, 24)}${p.source.length > 24 ? "…" : ""}` : "No source"}{p.year ? ` · ${p.year}` : ""}</span>}
+                    </div>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 function Feasibility({ k }: { k: string }) {
   const { state, update } = useStore();
@@ -145,7 +260,7 @@ function Feasibility({ k }: { k: string }) {
   return (
     <div className="card-elevated p-5">
       <h2 className="text-xl">Feasibility &amp; risk checks — {countryName(k)}</h2>
-      <p className="mb-4 text-sm text-muted-foreground">Unverified requirements are never treated as satisfied. Blocked items are flagged next to rankings.</p>
+      <p className="mb-4 text-sm text-muted-foreground">Mandatory requirements, kept separate from attractiveness scoring. Unverified items are never treated as satisfied; blocked items are flagged next to rankings.</p>
       <div className="space-y-2">
         {checks.map((ch) => (
           <div key={ch.id} className="grid items-center gap-2 rounded-lg border p-3 md:grid-cols-[1.2fr_auto_1fr_auto]">
