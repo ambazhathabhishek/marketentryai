@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo } from "react";
-import { AlertTriangle, Ban, Info, Scale, Trophy } from "lucide-react";
+import { useMemo, useState } from "react";
+import { AlertTriangle, Ban, Info, Scale, Trophy, Lightbulb, ChevronDown } from "lucide-react";
+import type { CountryResult, Results } from "@/lib/me/scoring";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis, Legend } from "recharts";
 import { Shell, StepNav } from "@/components/me/Shell";
 import { useStore } from "@/lib/me/store";
@@ -31,6 +32,7 @@ function Dashboard() {
   const { state, update } = useStore();
   const r = useMemo(() => compute(state), [state]);
   const order = r.ranked ?? r.countries;
+  const [hover, setHover] = useState<string | null>(null);
 
   if (state.countries.length < 2) return <Shell title="Comparison dashboard"><p className="text-muted-foreground">Select at least 2 markets to compare.</p><StepNav prev="/markets" /></Shell>;
 
@@ -72,7 +74,7 @@ function Dashboard() {
                   <span className="text-sm text-muted-foreground">/ 100</span>
                 </div>
                 <div className="mt-3">
-                  <div className="mb-1 flex justify-between text-xs"><Tip text={`Share of total criterion weight covered by usable data. Ranking requires ≥${MIN_COMPLETENESS * 100}%.`}>Data completeness</Tip><span className="num">{Math.round(c.completeness * 100)}%</span></div>
+                  <div className="mb-1 flex justify-between text-xs"><Tip text={`Shows how much of the weighted assessment is supported by available inputs. Completeness does not guarantee data accuracy. Ranking requires ≥${MIN_COMPLETENESS * 100}%.`}>Data completeness</Tip><span className="num">{Math.round(c.completeness * 100)}%</span></div>
                   <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className={`h-full rounded-full transition-all ${c.completeness >= MIN_COMPLETENESS ? "bg-success" : "bg-warning"}`} style={{ width: `${c.completeness * 100}%` }} /></div>
                 </div>
                 {(c.blocked.length > 0 || c.unverified.length > 0) && (
@@ -85,7 +87,9 @@ function Dashboard() {
             ))}
           </div>
 
-          <Panel title="Weighted score comparison" tip="Score = Σ(normalized criterion score × weight) ÷ Σ(weights with usable data). Range 0–100.">
+          <Insights r={r} />
+
+          <Panel title="Weighted score comparison" desc="Compare overall market attractiveness based on your selected criteria and their importance. Higher scores indicate stronger performance under your assumptions." tip="Score = Σ(normalized criterion score × weight) ÷ Σ(weights with usable data). Range 0–100.">
             <ResponsiveContainer width="100%" height={Math.max(160, scoreData.length * 56)}>
               <BarChart data={scoreData} layout="vertical" margin={{ left: 10, right: 30 }}>
                 <CartesianGrid horizontal={false} stroke="var(--border)" />
@@ -99,20 +103,26 @@ function Dashboard() {
             </ResponsiveContainer>
           </Panel>
 
-          <Panel title="Score breakdown by criterion" tip="Each segment is that criterion's contribution to the overall score (normalized score × weight ÷ covered weight).">
+          <Panel title="Score breakdown by criterion" desc="Understand what contributes to each country's overall score. Each colored segment represents points earned from an evaluation factor." tip="Each segment is that criterion's contribution to the overall score (normalized score × weight ÷ covered weight).">
             <ResponsiveContainer width="100%" height={Math.max(200, breakdownData.length * 56 + 60)}>
               <BarChart data={breakdownData} layout="vertical" margin={{ left: 10, right: 30 }}>
                 <CartesianGrid horizontal={false} stroke="var(--border)" />
                 <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 12 }} stroke="var(--muted-foreground)" />
                 <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 12 }} stroke="var(--muted-foreground)" />
-                <RTooltip contentStyle={{ borderRadius: 8, border: "1px solid var(--border)", fontSize: 12 }} />
+                <RTooltip cursor={{ fill: "var(--muted)" }} content={({ active, label }) => {
+                  if (!active || !hover) return null;
+                  const c = order.find((x) => countryName(x.country) === label);
+                  const b = c?.breakdown.find((x) => x.criterion.name === hover);
+                  return c && b ? <CriterionTip b={b} covered={c.coveredWeight} country={label as string} /> : null;
+                }} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                {state.criteria.map((c, i) => <Bar key={c.id} dataKey={c.name} stackId="a" fill={COLORS[i % COLORS.length]} animationDuration={400} />)}
+                {state.criteria.map((c, i) => <Bar key={c.id} dataKey={c.name} stackId="a" fill={COLORS[i % COLORS.length]} animationDuration={400} onMouseEnter={() => setHover(c.name)} />)}
               </BarChart>
             </ResponsiveContainer>
+            <p className="mt-2 text-xs text-muted-foreground">Hover a segment for details. Numeric scores are relative to the selected countries; missing values earn no points and are shown as “Data unavailable”, never as zero.</p>
           </Panel>
 
-          <Panel title="Criterion-by-criterion comparison" tip="Raw value entered, with the normalized 0–100 score below. Normalization is relative to the selected markets.">
+          <Panel title="Criterion-by-criterion comparison" desc="Compare individual factors across countries to identify relative strengths, weaknesses and trade-offs." tip="Raw value entered, with the normalized 0–100 score below. Normalization is relative to the selected markets.">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -159,6 +169,7 @@ function Dashboard() {
             ))}
           </div>
 
+          <Methodology />
           <Panel title="Method & assumptions">
             <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">
               <li>Numeric indicators are min–max normalized across the selected markets: the best market scores 100, the weakest 0. Scores are therefore relative to this comparison set, not absolute.</li>
@@ -178,7 +189,7 @@ function Dashboard() {
               <h2 className="text-lg">Adjust weights</h2>
               <span className={`num text-sm ${r.totalWeight === 100 ? "text-success" : "text-warning"}`}>{r.totalWeight}%</span>
             </div>
-            <p className="mb-4 text-xs text-muted-foreground">Moving a slider rebalances the others proportionally to keep a 100% total.</p>
+            <p className="mb-4 text-xs text-muted-foreground">Change what matters most to your business and see how market rankings respond. Other weights rebalance to keep 100%.</p>
             <div className="space-y-4">
               {state.criteria.map((c) => (
                 <div key={c.id}>
@@ -195,10 +206,11 @@ function Dashboard() {
   );
 }
 
-function Panel({ title, tip, children }: { title: string; tip?: string; children: React.ReactNode }) {
+function Panel({ title, tip, desc, children }: { title: string; tip?: string; desc?: string; children: React.ReactNode }) {
   return (
-    <section className="card-elevated p-5">
-      <h2 className="mb-4 flex items-center gap-2 text-lg">{title}{tip && <Tooltip><TooltipTrigger aria-label="More info"><Info className="h-4 w-4 text-muted-foreground" /></TooltipTrigger><TooltipContent className="max-w-xs">{tip}</TooltipContent></Tooltip>}</h2>
+    <section className="card-elevated p-5 sm:p-6">
+      <h2 className={`${desc ? "mb-1" : "mb-4"} flex items-center gap-2 text-lg">{title}{tip && <Tooltip><TooltipTrigger aria-label="More info"><Info className="h-4 w-4 text-muted-foreground" /></TooltipTrigger><TooltipContent className="max-w-xs">{tip}</TooltipContent></Tooltip>}</h2>
+      {desc && <p className="mb-4 max-w-2xl text-sm text-muted-foreground">{desc}</p>}
       {children}
     </section>
   );
@@ -213,5 +225,73 @@ function List({ title, items, empty, cls }: { title: string; items: string[]; em
       <p className="mb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">{title}</p>
       {items.length ? <ul className={`space-y-0.5 text-sm ${cls}`}>{items.map((t) => <li key={t}>• {t}</li>)}</ul> : <p className="text-sm text-muted-foreground">{empty}</p>}
     </div>
+  );
+}
+
+function CriterionTip({ b, covered, country }: { b: CountryResult["breakdown"][number]; covered: number; country: string }) {
+  const max = covered > 0 ? (b.criterion.weight * 100) / covered : 0;
+  const pts = b.normalized === null || covered === 0 ? null : (b.normalized * b.criterion.weight) / covered;
+  return (
+    <div className="rounded-lg border bg-popover p-3 text-xs shadow-md">
+      <p className="mb-1.5 font-medium text-foreground">{b.criterion.name} <span className="font-normal text-muted-foreground">· {country}</span></p>
+      <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5">
+        <dt className="text-muted-foreground">Market value</dt><dd className="num">{b.raw === null ? "Data unavailable" : formatValue(b.raw, b.criterion.unit)}</dd>
+        <dt className="text-muted-foreground">Normalized score</dt><dd className="num">{b.normalized === null ? (b.reason ?? "—") : `${b.normalized.toFixed(0)}/100`}</dd>
+        <dt className="text-muted-foreground">Criterion weight</dt><dd className="num">{b.criterion.weight}%</dd>
+        <dt className="text-muted-foreground">Contribution</dt><dd className="num">{pts === null ? "—" : `${pts.toFixed(1)}/${max.toFixed(1)} points`}</dd>
+      </dl>
+    </div>
+  );
+}
+
+function Methodology() {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="card-elevated p-5 sm:p-6">
+      <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center justify-between text-left">
+        <span className="font-display text-lg">How scores are calculated</span>
+        <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <div className="fade-in-up mt-3 space-y-2 text-sm text-muted-foreground">
+          <p><b className="text-foreground">Min–max normalization.</b> For each numeric criterion, the best value among the selected countries receives 100 and the weakest receives 0; others fall in between.</p>
+          <p><b className="text-foreground">Relative, not absolute.</b> Scores depend on which countries you compare. Adding or removing a country can change every score.</p>
+          <p><b className="text-foreground">Small gaps can look large.</b> If two countries differ only slightly in reality, one still gets 100 and the other 0 on that criterion.</p>
+          <p><b className="text-foreground">Weighted score</b> = Σ(normalized score × weight) ÷ Σ(weights with usable data).</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Insights({ r }: { r: Results }) {
+  const top = r.ranked?.[0];
+  const second = r.ranked?.[1];
+  return (
+    <section className="card-elevated border-teal/30 p-5 sm:p-6">
+      <h2 className="mb-1 flex items-center gap-2 text-lg"><Lightbulb className="h-4 w-4 text-teal" />Market insights</h2>
+      <p className="mb-4 text-sm text-muted-foreground">Generated from your calculated results with fixed rules — not a recommendation to enter a market.</p>
+      {top ? (
+        <ul className="space-y-2 text-sm">
+          <li><b>{flag(top.country)} {countryName(top.country)}</b> scores highest at <span className="num">{top.score!.toFixed(1)}</span>{second ? <> — <span className="num">{(top.score! - second.score!).toFixed(1)}</span> points ahead of {countryName(second.country)}{top.score! - second.score! < 5 ? " (a narrow margin; small weight changes may reverse it)" : ""}</> : null}.</li>
+          {(() => {
+            const contrib = [...top.breakdown].filter((b) => b.contribution !== null).sort((a, b) => b.contribution! - a.contribution!).slice(0, 2);
+            return contrib.length ? <li>Top contributing factors: {contrib.map((b) => b.criterion.name).join(" and ")}.</li> : null;
+          })()}
+          {top.weaknesses.length > 0 && <li>Trade-offs: weaker on {top.weaknesses.map((b) => b.criterion.name).join(", ")}.</li>}
+          {(top.blocked.length > 0 || top.unverified.length > 0) && (
+            <li className="text-warning-text">Before deciding, resolve {top.blocked.length ? `${top.blocked.length} blocked` : ""}{top.blocked.length && top.unverified.length ? " and " : ""}{top.unverified.length ? `${top.unverified.length} unverified` : ""} requirement(s): {[...top.blocked, ...top.unverified].slice(0, 3).join("; ")}{top.blocked.length + top.unverified.length > 3 ? "…" : ""}.</li>
+          )}
+        </ul>
+      ) : (
+        <div className="space-y-2 text-sm">
+          <p>No market can be named highest-scoring yet. {r.rankReason}</p>
+          {r.countries.filter((c) => c.completeness < MIN_COMPLETENESS).map((c) => (
+            <p key={c.country} className="text-muted-foreground">{flag(c.country)} {countryName(c.country)} is missing: {c.breakdown.filter((b) => b.normalized === null).map((b) => b.criterion.name).join(", ") || "—"}.</p>
+          ))}
+        </div>
+      )}
+      <p className="mt-4 border-t pt-3 text-xs text-muted-foreground">Rankings depend entirely on the data you entered and the weights you chose.</p>
+    </section>
   );
 }
