@@ -13,7 +13,7 @@ export function illustrativeState(): AppState {
   for (const [k, row] of Object.entries(v)) {
     data[k] = {};
     for (const [id, value] of Object.entries(row))
-      data[k][id] = { value, source: value === null ? "" : SRC, year: value === null ? "" : "2026", notes: "Hypothetical value for testing" };
+      data[k][id] = { value, source: value === null ? "" : SRC, year: value === null ? "" : "2026", notes: "Hypothetical value for testing", origin: "assumption" as const };
   }
   const fz = (k: string) => defaultChecks().map((c, i) =>
     k === "DE" && i === 4 ? { ...c, status: "Blocked" as const, note: "Illustrative: sector approval pending" }
