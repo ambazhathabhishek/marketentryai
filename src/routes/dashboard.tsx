@@ -209,7 +209,7 @@ function Dashboard() {
 function Panel({ title, tip, desc, children }: { title: string; tip?: string; desc?: string; children: React.ReactNode }) {
   return (
     <section className="card-elevated p-5 sm:p-6">
-      <h2 className={`${desc ? "mb-1" : "mb-4"} flex items-center gap-2 text-lg">{title}{tip && <Tooltip><TooltipTrigger aria-label="More info"><Info className="h-4 w-4 text-muted-foreground" /></TooltipTrigger><TooltipContent className="max-w-xs">{tip}</TooltipContent></Tooltip>}</h2>
+      <h2 className={`${desc ? "mb-1" : "mb-4"} flex items-center gap-2 text-lg`}>{title}{tip && <Tooltip><TooltipTrigger aria-label="More info"><Info className="h-4 w-4 text-muted-foreground" /></TooltipTrigger><TooltipContent className="max-w-xs">{tip}</TooltipContent></Tooltip>}</h2>
       {desc && <p className="mb-4 max-w-2xl text-sm text-muted-foreground">{desc}</p>}
       {children}
     </section>
