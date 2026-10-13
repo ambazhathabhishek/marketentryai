@@ -14,7 +14,445 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      eu_countries: {
+        Row: {
+          active: boolean
+          created_at: string
+          eurostat_geo: string
+          is_eu_member: boolean
+          iso2: string
+          iso3: string
+          name: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          eurostat_geo: string
+          is_eu_member?: boolean
+          iso2: string
+          iso3: string
+          name: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          eurostat_geo?: string
+          is_eu_member?: boolean
+          iso2?: string
+          iso3?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      eurostat_csv_staging: {
+        Row: {
+          age_group: string | null
+          country: string | null
+          dataset_code: string | null
+          enterprise_size: string | null
+          extra_dimensions: string | null
+          flag: string | null
+          id: number
+          indicator_id: string | null
+          industry: string | null
+          loaded_at: string
+          source_updated_at: string | null
+          sync_run_id: string | null
+          time_period: string | null
+          unit: string | null
+          value: string | null
+          year: string | null
+        }
+        Insert: {
+          age_group?: string | null
+          country?: string | null
+          dataset_code?: string | null
+          enterprise_size?: string | null
+          extra_dimensions?: string | null
+          flag?: string | null
+          id?: never
+          indicator_id?: string | null
+          industry?: string | null
+          loaded_at?: string
+          source_updated_at?: string | null
+          sync_run_id?: string | null
+          time_period?: string | null
+          unit?: string | null
+          value?: string | null
+          year?: string | null
+        }
+        Update: {
+          age_group?: string | null
+          country?: string | null
+          dataset_code?: string | null
+          enterprise_size?: string | null
+          extra_dimensions?: string | null
+          flag?: string | null
+          id?: never
+          indicator_id?: string | null
+          industry?: string | null
+          loaded_at?: string
+          source_updated_at?: string | null
+          sync_run_id?: string | null
+          time_period?: string | null
+          unit?: string | null
+          value?: string | null
+          year?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "eurostat_csv_staging_sync_run_id_fkey"
+            columns: ["sync_run_id"]
+            isOneToOne: false
+            referencedRelation: "sync_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      eurostat_datasets: {
+        Row: {
+          active: boolean
+          api_endpoint: string | null
+          code: string
+          created_at: string
+          description: string | null
+          eurostat_last_update: string | null
+          frequency: string | null
+          last_synced_at: string | null
+          license: string | null
+          source_url: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          api_endpoint?: string | null
+          code: string
+          created_at?: string
+          description?: string | null
+          eurostat_last_update?: string | null
+          frequency?: string | null
+          last_synced_at?: string | null
+          license?: string | null
+          source_url?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          api_endpoint?: string | null
+          code?: string
+          created_at?: string
+          description?: string | null
+          eurostat_last_update?: string | null
+          frequency?: string | null
+          last_synced_at?: string | null
+          license?: string | null
+          source_url?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      indicators: {
+        Row: {
+          approved: boolean
+          created_at: string
+          criterion_id: string | null
+          dataset_code: string
+          default_filters: Json
+          description: string | null
+          higher_is_better: boolean | null
+          id: string
+          name: string
+          unit: string
+          unit_multiplier: number
+          updated_at: string
+        }
+        Insert: {
+          approved?: boolean
+          created_at?: string
+          criterion_id?: string | null
+          dataset_code: string
+          default_filters?: Json
+          description?: string | null
+          higher_is_better?: boolean | null
+          id: string
+          name: string
+          unit: string
+          unit_multiplier?: number
+          updated_at?: string
+        }
+        Update: {
+          approved?: boolean
+          created_at?: string
+          criterion_id?: string | null
+          dataset_code?: string
+          default_filters?: Json
+          description?: string | null
+          higher_is_better?: boolean | null
+          id?: string
+          name?: string
+          unit?: string
+          unit_multiplier?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "indicators_dataset_code_fkey"
+            columns: ["dataset_code"]
+            isOneToOne: false
+            referencedRelation: "eurostat_datasets"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      market_observation_history: {
+        Row: {
+          change_type: string
+          flag: string | null
+          id: number
+          observation_id: number
+          quality: Database["public"]["Enums"]["obs_quality"]
+          sync_run_id: string | null
+          unit: string
+          valid_from: string
+          valid_to: string
+          value: number | null
+        }
+        Insert: {
+          change_type: string
+          flag?: string | null
+          id?: never
+          observation_id: number
+          quality: Database["public"]["Enums"]["obs_quality"]
+          sync_run_id?: string | null
+          unit: string
+          valid_from: string
+          valid_to?: string
+          value?: number | null
+        }
+        Update: {
+          change_type?: string
+          flag?: string | null
+          id?: never
+          observation_id?: number
+          quality?: Database["public"]["Enums"]["obs_quality"]
+          sync_run_id?: string | null
+          unit?: string
+          valid_from?: string
+          valid_to?: string
+          value?: number | null
+        }
+        Relationships: []
+      }
+      market_observations: {
+        Row: {
+          age_group: string
+          country_iso2: string
+          created_at: string
+          enterprise_size: string
+          extra_dimensions: Json
+          flag: string | null
+          id: number
+          indicator_id: string
+          industry: string
+          last_sync_run_id: string | null
+          published: boolean
+          quality: Database["public"]["Enums"]["obs_quality"]
+          source_updated_at: string | null
+          time_period: string
+          unit: string
+          updated_at: string
+          value: number | null
+          year: number
+        }
+        Insert: {
+          age_group?: string
+          country_iso2: string
+          created_at?: string
+          enterprise_size?: string
+          extra_dimensions?: Json
+          flag?: string | null
+          id?: never
+          indicator_id: string
+          industry?: string
+          last_sync_run_id?: string | null
+          published?: boolean
+          quality?: Database["public"]["Enums"]["obs_quality"]
+          source_updated_at?: string | null
+          time_period?: string
+          unit: string
+          updated_at?: string
+          value?: number | null
+          year: number
+        }
+        Update: {
+          age_group?: string
+          country_iso2?: string
+          created_at?: string
+          enterprise_size?: string
+          extra_dimensions?: Json
+          flag?: string | null
+          id?: never
+          indicator_id?: string
+          industry?: string
+          last_sync_run_id?: string | null
+          published?: boolean
+          quality?: Database["public"]["Enums"]["obs_quality"]
+          source_updated_at?: string | null
+          time_period?: string
+          unit?: string
+          updated_at?: string
+          value?: number | null
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "market_observations_country_iso2_fkey"
+            columns: ["country_iso2"]
+            isOneToOne: false
+            referencedRelation: "eu_countries"
+            referencedColumns: ["iso2"]
+          },
+          {
+            foreignKeyName: "market_observations_flag_fkey"
+            columns: ["flag"]
+            isOneToOne: false
+            referencedRelation: "observation_flags"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "market_observations_indicator_id_fkey"
+            columns: ["indicator_id"]
+            isOneToOne: false
+            referencedRelation: "indicators"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "market_observations_last_sync_run_id_fkey"
+            columns: ["last_sync_run_id"]
+            isOneToOne: false
+            referencedRelation: "sync_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      observation_flags: {
+        Row: {
+          code: string
+          description: string | null
+          label: string
+          quality: Database["public"]["Enums"]["obs_quality"]
+        }
+        Insert: {
+          code: string
+          description?: string | null
+          label: string
+          quality: Database["public"]["Enums"]["obs_quality"]
+        }
+        Update: {
+          code?: string
+          description?: string | null
+          label?: string
+          quality?: Database["public"]["Enums"]["obs_quality"]
+        }
+        Relationships: []
+      }
+      sync_errors: {
+        Row: {
+          context: Json
+          created_at: string
+          id: number
+          message: string
+          row_ref: string | null
+          severity: string
+          sync_run_id: string
+        }
+        Insert: {
+          context?: Json
+          created_at?: string
+          id?: never
+          message: string
+          row_ref?: string | null
+          severity?: string
+          sync_run_id: string
+        }
+        Update: {
+          context?: Json
+          created_at?: string
+          id?: never
+          message?: string
+          row_ref?: string | null
+          severity?: string
+          sync_run_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sync_errors_sync_run_id_fkey"
+            columns: ["sync_run_id"]
+            isOneToOne: false
+            referencedRelation: "sync_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sync_runs: {
+        Row: {
+          dataset_code: string | null
+          finished_at: string | null
+          id: string
+          notes: string | null
+          rows_inserted: number
+          rows_read: number
+          rows_rejected: number
+          rows_unchanged: number
+          rows_updated: number
+          source: string
+          source_reference: string | null
+          started_at: string
+          status: Database["public"]["Enums"]["sync_status"]
+        }
+        Insert: {
+          dataset_code?: string | null
+          finished_at?: string | null
+          id?: string
+          notes?: string | null
+          rows_inserted?: number
+          rows_read?: number
+          rows_rejected?: number
+          rows_unchanged?: number
+          rows_updated?: number
+          source: string
+          source_reference?: string | null
+          started_at?: string
+          status?: Database["public"]["Enums"]["sync_status"]
+        }
+        Update: {
+          dataset_code?: string | null
+          finished_at?: string | null
+          id?: string
+          notes?: string | null
+          rows_inserted?: number
+          rows_read?: number
+          rows_rejected?: number
+          rows_unchanged?: number
+          rows_updated?: number
+          source?: string
+          source_reference?: string | null
+          started_at?: string
+          status?: Database["public"]["Enums"]["sync_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sync_runs_dataset_code_fkey"
+            columns: ["dataset_code"]
+            isOneToOne: false
+            referencedRelation: "eurostat_datasets"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +461,16 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      obs_quality:
+        | "ok"
+        | "provisional"
+        | "estimated"
+        | "break_in_series"
+        | "low_reliability"
+        | "confidential"
+        | "missing"
+        | "rejected"
+      sync_status: "running" | "succeeded" | "partial" | "failed"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +597,18 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      obs_quality: [
+        "ok",
+        "provisional",
+        "estimated",
+        "break_in_series",
+        "low_reliability",
+        "confidential",
+        "missing",
+        "rejected",
+      ],
+      sync_status: ["running", "succeeded", "partial", "failed"],
+    },
   },
 } as const
