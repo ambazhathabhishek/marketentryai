@@ -14,3 +14,5 @@
 - Scoring is pure deterministic code in src/lib/me/scoring.ts; never use AI or impute missing data there — transparency is the product's core promise.
 - Recommended weights (src/lib/me/weights.ts) and guided assessments (src/lib/me/guided.ts) are rule-based and documented in-app; keep them deterministic and keep feasibility checks out of scoring.
 - The CSV import format and criterion IDs are a public contract; never rename criterion IDs.
+- Official Eurostat statistics live in Cloud tables (eu_countries, eurostat_datasets, indicators, observation_flags, market_observations + history, sync_runs/errors, eurostat_csv_staging); founder assumptions stay in browser storage — never mix them, because official vs user data provenance is a product promise.
+- market_observations: NULL value = missing (never 0); uniqueness covers all dimensions incl. md5(extra_dimensions); updates/deletes are archived by trigger; writes only via service_role.
