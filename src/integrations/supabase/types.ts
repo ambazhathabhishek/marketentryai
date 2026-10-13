@@ -56,10 +56,14 @@ export type Database = {
           indicator_id: string | null
           industry: string | null
           loaded_at: string
+          raw_row: Json | null
+          row_number: number | null
           source_updated_at: string | null
           sync_run_id: string | null
           time_period: string | null
           unit: string | null
+          validation_errors: string[] | null
+          validation_status: string | null
           value: string | null
           year: string | null
         }
@@ -74,10 +78,14 @@ export type Database = {
           indicator_id?: string | null
           industry?: string | null
           loaded_at?: string
+          raw_row?: Json | null
+          row_number?: number | null
           source_updated_at?: string | null
           sync_run_id?: string | null
           time_period?: string | null
           unit?: string | null
+          validation_errors?: string[] | null
+          validation_status?: string | null
           value?: string | null
           year?: string | null
         }
@@ -92,10 +100,14 @@ export type Database = {
           indicator_id?: string | null
           industry?: string | null
           loaded_at?: string
+          raw_row?: Json | null
+          row_number?: number | null
           source_updated_at?: string | null
           sync_run_id?: string | null
           time_period?: string | null
           unit?: string | null
+          validation_errors?: string[] | null
+          validation_status?: string | null
           value?: string | null
           year?: string | null
         }
@@ -161,11 +173,19 @@ export type Database = {
           criterion_id: string | null
           dataset_code: string
           default_filters: Json
+          definition_source: string | null
+          denominator: string | null
           description: string | null
           higher_is_better: boolean | null
           id: string
+          indicator_code: string | null
+          indicator_code_kind: string | null
           name: string
+          official_indicator_dimension: string | null
+          reference_period_note: string | null
+          scoring_approved: boolean
           unit: string
+          unit_label: string | null
           unit_multiplier: number
           updated_at: string
         }
@@ -175,11 +195,19 @@ export type Database = {
           criterion_id?: string | null
           dataset_code: string
           default_filters?: Json
+          definition_source?: string | null
+          denominator?: string | null
           description?: string | null
           higher_is_better?: boolean | null
           id: string
+          indicator_code?: string | null
+          indicator_code_kind?: string | null
           name: string
+          official_indicator_dimension?: string | null
+          reference_period_note?: string | null
+          scoring_approved?: boolean
           unit: string
+          unit_label?: string | null
           unit_multiplier?: number
           updated_at?: string
         }
@@ -189,11 +217,19 @@ export type Database = {
           criterion_id?: string | null
           dataset_code?: string
           default_filters?: Json
+          definition_source?: string | null
+          denominator?: string | null
           description?: string | null
           higher_is_better?: boolean | null
           id?: string
+          indicator_code?: string | null
+          indicator_code_kind?: string | null
           name?: string
+          official_indicator_dimension?: string | null
+          reference_period_note?: string | null
+          scoring_approved?: boolean
           unit?: string
+          unit_label?: string | null
           unit_multiplier?: number
           updated_at?: string
         }
@@ -248,19 +284,28 @@ export type Database = {
       }
       market_observations: {
         Row: {
+          activity_reference_year: number | null
           age_group: string
           country_iso2: string
           created_at: string
           enterprise_size: string
+          eurostat_geo: string | null
           extra_dimensions: Json
           flag: string | null
           id: number
           indicator_id: string
           industry: string
           last_sync_run_id: string | null
+          missing_reason: string | null
+          observation_status: string | null
+          provenance: Json
           published: boolean
           quality: Database["public"]["Enums"]["obs_quality"]
+          scoring_approved: boolean
+          series_id: string | null
+          source_observation_id: string | null
           source_updated_at: string | null
+          source_value_token: string | null
           time_period: string
           unit: string
           updated_at: string
@@ -268,19 +313,28 @@ export type Database = {
           year: number
         }
         Insert: {
+          activity_reference_year?: number | null
           age_group?: string
           country_iso2: string
           created_at?: string
           enterprise_size?: string
+          eurostat_geo?: string | null
           extra_dimensions?: Json
           flag?: string | null
           id?: never
           indicator_id: string
           industry?: string
           last_sync_run_id?: string | null
+          missing_reason?: string | null
+          observation_status?: string | null
+          provenance?: Json
           published?: boolean
           quality?: Database["public"]["Enums"]["obs_quality"]
+          scoring_approved?: boolean
+          series_id?: string | null
+          source_observation_id?: string | null
           source_updated_at?: string | null
+          source_value_token?: string | null
           time_period?: string
           unit: string
           updated_at?: string
@@ -288,19 +342,28 @@ export type Database = {
           year: number
         }
         Update: {
+          activity_reference_year?: number | null
           age_group?: string
           country_iso2?: string
           created_at?: string
           enterprise_size?: string
+          eurostat_geo?: string | null
           extra_dimensions?: Json
           flag?: string | null
           id?: never
           indicator_id?: string
           industry?: string
           last_sync_run_id?: string | null
+          missing_reason?: string | null
+          observation_status?: string | null
+          provenance?: Json
           published?: boolean
           quality?: Database["public"]["Enums"]["obs_quality"]
+          scoring_approved?: boolean
+          series_id?: string | null
+          source_observation_id?: string | null
           source_updated_at?: string | null
+          source_value_token?: string | null
           time_period?: string
           unit?: string
           updated_at?: string
@@ -400,6 +463,8 @@ export type Database = {
       sync_runs: {
         Row: {
           dataset_code: string | null
+          dry_run: boolean
+          file_sha256: string | null
           finished_at: string | null
           id: string
           notes: string | null
@@ -415,6 +480,8 @@ export type Database = {
         }
         Insert: {
           dataset_code?: string | null
+          dry_run?: boolean
+          file_sha256?: string | null
           finished_at?: string | null
           id?: string
           notes?: string | null
@@ -430,6 +497,8 @@ export type Database = {
         }
         Update: {
           dataset_code?: string | null
+          dry_run?: boolean
+          file_sha256?: string | null
           finished_at?: string | null
           id?: string
           notes?: string | null
