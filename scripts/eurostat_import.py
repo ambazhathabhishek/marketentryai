@@ -76,18 +76,18 @@ def parse_decimal(token):
 PCT_UNITS = {"PC_IND", "PC_ENT", "PC"}
 COUNT_UNITS = {"NR", "PERSONS_EMPLOYED", "ENTERPRISES"}
 
-# dimension columns per dataset family (which columns must be consistent)
+# required dimension columns per dataset family: (csv column, api_dimensions_json key)
 FAMILY_DIMS = {
-    "demo_pjan": ["sex", "age"],
-    "isoc_ci_ifp_iu": ["individual_type", "age"],
-    "isoc_ec_ib20": ["individual_type", "age"],
-    "isoc_ec_ibgs": ["individual_type", "age"],
-    "isoc_cicce_use": ["size_empl", "nace_r2"],
-    "isoc_eb_ai": ["size_empl", "nace_r2"],
-    "isoc_eb_iip": ["size_empl", "nace_r2"],
-    "isoc_ec_esels": ["size_empl", "nace_r2"],
-    "sbs_sc_ovw": ["size_empl", "nace_r2"],
-    "prc_ppp_ind": ["ppp_cat"],
+    "demo_pjan": [("sex", "sex"), ("age", "age")],
+    "isoc_ci_ifp_iu": [("individual_type", "ind_type")],
+    "isoc_ec_ib20": [("individual_type", "ind_type")],
+    "isoc_ec_ibgs": [("individual_type", "ind_type")],
+    "isoc_cicce_use": [("size_empl", "size_empl"), ("nace_r2", "nace_r2")],
+    "isoc_eb_ai": [("size_empl", "size_empl"), ("nace_r2", "nace_r2")],
+    "isoc_eb_iip": [("size_empl", "size_empl"), ("nace_r2", "nace_r2")],
+    "isoc_ec_esels": [("size_empl", "size_empl"), ("nace_r2", "nace_r2")],
+    "sbs_sc_ovw": [("size_empl", "size_empl"), ("nace_r2", "nace_r2")],
+    "prc_ppp_ind": [("ppp_cat", "ppp_cat")],
 }
 
 CELL_RE = re.compile(r"^[A-Z]+[0-9]+$")
@@ -215,12 +215,12 @@ def validate_row(row, rownum, registry):
         dims = {}
 
     # dimension consistency with api_dimensions_json
-    for col in FAMILY_DIMS.get(ds, []):
+    for col, jkey in FAMILY_DIMS.get(ds, []):
         v = row.get(col, "")
         if is_empty(v):
             rejected.append(f"missing dimension {col}")
-        elif dims and col in dims and str(dims[col]) != v.strip():
-            rejected.append(f"dimension {col} {v!r} != api_dimensions_json {dims[col]!r}")
+        elif dims and jkey in dims and str(dims[jkey]) != v.strip():
+            rejected.append(f"dimension {col} {v!r} != api_dimensions_json {dims[jkey]!r}")
 
     # quarantine rules (preserved, never auto-approved)
     if ds == "prc_ppp_ind":
