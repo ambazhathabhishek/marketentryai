@@ -1,4 +1,5 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { DEMO_DISCLOSURE } from "@/lib/me/demo";
 import type { ReactNode } from "react";
 import { Check, RotateCcw } from "lucide-react";
 import { useStore } from "@/lib/me/store";
@@ -15,7 +16,8 @@ const STEPS = [
 export function Shell({ title, subtitle, children, actions }: { title: string; subtitle?: string; children: ReactNode; actions?: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const idx = STEPS.findIndex((s) => s.to === path);
-  const { state, reset, hydrated } = useStore();
+  const { state, reset, hydrated, demo, exitDemo } = useStore();
+  const navigate = useNavigate();
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur">
@@ -25,8 +27,8 @@ export function Shell({ title, subtitle, children, actions }: { title: string; s
             <span className="num rounded bg-accent px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-accent-foreground">AI</span>
             <span className="hidden text-xs text-muted-foreground md:inline">European SaaS Expansion Intelligence</span>
           </Link>
-          <Button variant="ghost" size="sm" onClick={() => { if (confirm("Clear all entered data and start over?")) reset(); }}>
-            <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Start over
+          <Button variant="ghost" size="sm" onClick={() => { if (demo) { exitDemo(); navigate({ to: "/" }); } else if (confirm("Clear all entered data and start over?")) reset(); }}>
+            <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> {demo ? "Exit demo" : "Start over"}
           </Button>
         </div>
         <nav className="mx-auto max-w-7xl overflow-x-auto px-4 sm:px-6">
@@ -50,6 +52,14 @@ export function Shell({ title, subtitle, children, actions }: { title: string; s
           <div className="h-full bg-teal transition-all duration-500" style={{ width: `${((Math.max(idx, 0) + 1) / STEPS.length) * 100}%` }} />
         </div>
       </header>
+      {demo && (
+        <div role="note" className="border-b bg-teal-soft px-4 py-2.5 text-xs">
+          <div className="mx-auto flex max-w-7xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <p><strong>Demo mode.</strong> {DEMO_DISCLOSURE} Your own saved analysis is untouched.</p>
+            <Button size="sm" variant="outline" className="shrink-0" onClick={() => { exitDemo(); navigate({ to: "/" }); }}>Start My Own Analysis</Button>
+          </div>
+        </div>
+      )}
       {state.illustrative && (
         <div className="border-b bg-warning-soft px-4 py-2 text-center text-xs text-warning-text">
           Illustrative test inputs are loaded. All values are hypothetical and are <strong>not</strong> real market statistics.

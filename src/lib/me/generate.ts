@@ -31,9 +31,16 @@ export const genLabelKey = (p: DataPoint | undefined): GenKind | "adjusted" | nu
   !p?.generated ? null : isAdjusted(p) ? "adjusted" : p.generated.kind;
 /** A value the founder entered or changed (incl. previously accepted prefills) — never overwritten silently. */
 export const isFounderValue = (p: DataPoint | undefined) => !!p && p.value !== null && (!p.generated || isAdjusted(p));
-/** Unchanged scenario/illustrative values are not verified evidence. */
+/** Sources written by the generator or demo — not an independent founder-supplied source. */
+export const isAutoSource = (src: string) => { const t = src.trim(); return !t || t === "Calculated scenario" || t.startsWith("Eurostat") || t.startsWith("DEMO"); };
+/**
+ * Not verified evidence: unchanged scenario/illustrative suggestions, and any edited
+ * (founder-adjusted) suggestion unless the founder attached their own source.
+ * Editing a value never by itself makes it evidence-backed.
+ */
 export const isUnverifiedSuggestion = (p: DataPoint | undefined) =>
-  !!p?.generated && !isAdjusted(p) && (p.generated.kind === "scenario" || p.generated.kind === "illustrative");
+  !!p?.generated && p.value !== null &&
+  (isAdjusted(p) ? isAutoSource(p.source) : p.generated.kind === "scenario" || p.generated.kind === "illustrative");
 
 export function targetBands(profile: Profile): { bands: string[] } | { reason: string } {
   const segs = (profile.targetSegments ?? []).filter((s) => !s.startsWith("Individual") && !["Students", "Young professionals", "Families"].includes(s));

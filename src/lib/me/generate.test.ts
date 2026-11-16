@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { applyGenerated, evidenceState, generateCountry, isFounderValue, targetBands, type AssessmentBundle } from "./generate";
+import { applyGenerated, evidenceState, generateCountry, isFounderValue, isUnverifiedSuggestion, targetBands, type AssessmentBundle } from "./generate";
+import { buildDemo } from "./demo";
 import { initialState, templateFor } from "./model";
 import { compute } from "./scoring";
 
@@ -61,5 +62,33 @@ describe("preliminary assessment generator", () => {
     const s = applyGenerated(s0, g, false);
     expect(compute(evidenceState(s)).ranked).toBeNull();
     expect(compute(evidenceState(s)).countries[0]!.completeness).toBeCloseTo(0.27);
+  });
+});
+
+describe("evidence classification after edits", () => {
+  const gen = (kind: "official" | "scenario" | "illustrative", value: number, source = "") =>
+    ({ value, source, year: "", notes: "", generated: { kind, value, basis: "" } });
+  it("an edited scenario without own source stays unverified", () => {
+    expect(isUnverifiedSuggestion({ ...gen("scenario", 100, "Calculated scenario"), value: 200 })).toBe(true);
+  });
+  it("an edited official value keeping the Eurostat source no longer counts as evidence", () => {
+    expect(isUnverifiedSuggestion(gen("official", 10, "Eurostat — x"))).toBe(false);
+    expect(isUnverifiedSuggestion({ ...gen("official", 10, "Eurostat — x"), value: 12 })).toBe(true);
+  });
+  it("an edited illustrative score with the founder's own source counts", () => {
+    expect(isUnverifiedSuggestion({ ...gen("illustrative", 3), value: 4, source: "Gartner 2025 report" })).toBe(false);
+  });
+});
+
+describe("Stockgro demo", () => {
+  it("uses the brief's assumptions and does not raise evidence coverage when edited", () => {
+    const b: AssessmentBundle = { values: [], bands: { "10-19": { value: 1000, year: 2024, flag: null }, "20-49": { value: 500, year: 2024, flag: null }, "50-249": { value: 100, year: 2024, flag: null } } };
+    const s = buildDemo({ DE: b, FR: b, NL: b });
+    expect(s.countries).toEqual(["DE", "FR", "NL"]);
+    expect(s.criteria).toHaveLength(8);
+    expect(s.data["DE"]!["revenue_potential"]!.value).toBe(Math.round(1600 * 0.2 * 6000 * 0.01));
+    const before = compute(evidenceState(s)).countries[0]!.completeness;
+    const edited = { ...s, data: { ...s.data, DE: { ...s.data["DE"]!, competition: { ...s.data["DE"]!["competition"]!, value: 5 }, revenue_potential: { ...s.data["DE"]!["revenue_potential"]!, value: 99999 } } } };
+    expect(compute(evidenceState(edited)).countries[0]!.completeness).toBe(before);
   });
 });

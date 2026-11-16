@@ -5,6 +5,7 @@ import { Shell, StepNav } from "@/components/me/Shell";
 import { useStore } from "@/lib/me/store";
 import { templateFor, type BusinessModel, type Profile } from "@/lib/me/model";
 import { illustrativeState } from "@/lib/me/example";
+import { DemoSection } from "@/components/me/DemoSection";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -34,7 +35,7 @@ const STAGES = ["Early-stage", "Growth-stage", "Established"];
 const OBJECTIVES = ["Customer Growth", "Revenue Growth", "Low-Cost Entry", "Strategic Positioning"];
 
 function ProfilePage() {
-  const { state, update } = useStore();
+  const { state, update, demo } = useStore();
   const p = state.profile;
   const set = <K extends keyof Profile>(k: K, v: Profile[K]) => update((s) => ({ ...s, profile: { ...s.profile, [k]: v } }));
 
@@ -67,6 +68,7 @@ function ProfilePage() {
         </Button>
       }
     >
+      {!demo && <DemoSection />}
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="card-elevated space-y-6 p-6 sm:p-8 lg:col-span-2">
           <div className="grid gap-5 sm:grid-cols-2">

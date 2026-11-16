@@ -5,4 +5,4 @@
 - [x] Founder-adjusted label, restore, keep founder values on regeneration
 - [x] Evidence-backed vs provisional dashboard; hide low-coverage scores
 - [x] Tests (11 unit + browser B2B 2/3/5, B2C 3)
-- [ ] Stockgro sample demo — awaiting approval
+- [x] Stockgro one-click demo (isolated storage) + edited values no longer count as evidence
