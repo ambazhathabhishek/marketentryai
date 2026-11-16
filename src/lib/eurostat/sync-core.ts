@@ -115,7 +115,7 @@ export function compareDataset(stored: StoredObservation[], live: JsonStat): Com
 
   for (const o of stored) {
     res.examined++;
-    const dims = { ...toApiDims(o.api_dimensions), time: String(o.year) };
+    const dims: Record<string, string> = { ...toApiDims(o.api_dimensions), time: String(o.year) };
     const dupKey = seriesKey(o.indicator_id, dims);
     if (seen.has(dupKey)) {
       res.errors.push({ message: "Duplicate stored observation for one dimension combination", row_ref: String(o.id) });
