@@ -276,8 +276,78 @@ def sql_quote(v):
         return "NULL"
     return "'" + str(v).replace("'", "''") + "'"
 
-def emit_sql(rows, outdir, batch_size=500):
-    """Idempotent merge batches keyed on source_observation_id."""
+PROV_KEYS = ["country", "source_id", "source_url", "unit_label", "denominator",
+             "source_file", "source_sheet", "flag_meanings", "indicator_label",
+             "live_api_status", "source_flag_cell", "definition_source",
+             "source_value_cell", "validation_status", "api_dimensions_json",
+             "indicator_code_kind", "reference_period_note",
+             "source_extracted_text", "source_last_updated_text",
+             "source_consistency_warning"]
+
+def build_record(r):
+    """Map one validated CSV row to market_observations columns.
+    Mirrors the Phase 2 pilot mapping exactly (verified against the 20 pilot rows)."""
+    ds = r["dataset_code"].strip()
+    extra = {"freq": r["frequency"].strip()}
+    size = ind = age = ""
+    if ds == "demo_pjan":
+        extra["sex"] = r["sex"].strip()
+        age = r["age"].strip()
+    elif r.get("individual_type", "").strip():
+        extra["individual_type"] = r["individual_type"].strip()
+    if r.get("size_empl", "").strip():
+        size = r["size_empl"].strip()
+        ind = r["nace_r2"].strip()
+    if r.get("ppp_cat", "").strip():
+        extra["ppp_cat"] = r["ppp_cat"].strip()
+    prov = {k: r.get(k, "") for k in PROV_KEYS}
+    prov["indicator_dimension"] = r.get("indicator_dimension", "")
+    v = parse_decimal(r["value"])
+    ary = r.get("activity_reference_year", "")
+    return {
+        "indicator_id": f"{ds}:{r['indicator_code'].strip()}",
+        "country_iso2": r["country_code"].strip(),
+        "year": int(r["year"]),
+        "time_period": "",
+        "enterprise_size": size,
+        "industry": ind,
+        "age_group": age,
+        "unit": r["unit_code"].strip(),
+        "extra_dimensions": extra,
+        "value": None if v in (None, "INVALID") else v,
+        "flag": r["observation_flag"].strip() or None,
+        "quality": "ok",
+        "published": False,
+        "scoring_approved": False,
+        "source_observation_id": r["observation_id"].strip(),
+        "series_id": r["series_id"].strip() or None,
+        "eurostat_geo": r["eurostat_geo"].strip() or None,
+        "activity_reference_year": None if is_empty(ary) else int(ary),
+        "observation_status": r["observation_status"].strip() or None,
+        "source_value_token": r["source_value_token"].strip() or None,
+        "missing_reason": r["missing_reason"].strip() or None,
+        "provenance": prov,
+    }
+
+COLS = ["indicator_id", "country_iso2", "year", "time_period", "enterprise_size",
+        "industry", "age_group", "unit", "extra_dimensions", "value", "flag",
+        "quality", "published", "scoring_approved", "source_observation_id",
+        "series_id", "eurostat_geo", "activity_reference_year",
+        "observation_status", "source_value_token", "missing_reason", "provenance"]
+
+def sql_val(v):
+    if v is None:
+        return "NULL"
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, Decimal)):
+        return str(v)
+    if isinstance(v, dict):
+        return sql_quote(json.dumps(v)) + "::jsonb"
+    return sql_quote(v)
+
+def emit_sql(rows, outdir, sync_run_id, batch_size=500):
+    """Idempotent insert batches keyed on source_observation_id (accepted rows only)."""
     import os
     os.makedirs(outdir, exist_ok=True)
     accepted = [r for r in rows if r["_status"] == "accepted"]
@@ -286,38 +356,13 @@ def emit_sql(rows, outdir, batch_size=500):
         batch = accepted[i:i + batch_size]
         vals = []
         for r in batch:
-            v = parse_decimal(r["value"])
-            vals.append("(" + ", ".join([
-                sql_quote(f"{r['dataset_code']}:{r['indicator_code']}"),
-                sql_quote(r["country_code"].strip()),
-                str(int(r["year"])),
-                sql_quote(r["unit_code"].strip()),
-                "NULL" if v in (None, "INVALID") else str(v),
-                sql_quote(r["observation_flag"].strip() or None),
-                sql_quote(r["observation_id"].strip()),
-                sql_quote(r["series_id"].strip() or None),
-                sql_quote(r["eurostat_geo"].strip() or None),
-                "NULL" if is_empty(r.get("activity_reference_year")) else str(int(r["activity_reference_year"])),
-                sql_quote(r["observation_status"].strip() or None),
-                sql_quote(r["source_value_token"].strip() or None),
-                sql_quote(r["missing_reason"].strip() or None),
-                "false",  # published
-                "false",  # scoring_approved
-                sql_quote(json.dumps({
-                    "source_id": r["source_id"], "source_file": r["source_file"],
-                    "source_sheet": r.get("source_sheet", ""), "source_value_cell": r["source_value_cell"],
-                    "source_flag_cell": r.get("source_flag_cell", ""),
-                    "source_url": r["source_url"],
-                    "source_last_updated_text": r["source_last_updated_text"],
-                    "api_dimensions": json.loads(r.get("api_dimensions_json") or "{}"),
-                })),
-            ]) + ")")
+            rec = build_record(r)
+            vals.append("(" + ", ".join(sql_val(rec[c]) for c in COLS)
+                        + f", {sql_quote(sync_run_id)}::uuid)")
         stmt = (
-            "INSERT INTO public.market_observations (indicator_id, country_iso2, year, unit, value, flag, "
-            "source_observation_id, series_id, eurostat_geo, activity_reference_year, observation_status, "
-            "source_value_token, missing_reason, published, scoring_approved, provenance) VALUES\n"
-            + ",\n".join(vals)
-            + "\nON CONFLICT (source_observation_id) DO NOTHING;\n"
+            "INSERT INTO public.market_observations (" + ", ".join(COLS)
+            + ", last_sync_run_id) VALUES\n" + ",\n".join(vals)
+            + "\nON CONFLICT (source_observation_id) WHERE source_observation_id IS NOT NULL DO NOTHING;\n"
         )
         path = f"{outdir}/batch_{i // batch_size:04d}.sql"
         with open(path, "w") as f:
@@ -332,6 +377,7 @@ def main():
     ap.add_argument("csv_path")
     ap.add_argument("--dry-run", action="store_true", default=True)
     ap.add_argument("--emit-sql", metavar="DIR")
+    ap.add_argument("--sync-run-id")
     ap.add_argument("--expected-sha256")
     ap.add_argument("--out-prefix", default="/tmp/eurostat_import")
     args = ap.parse_args()
@@ -402,7 +448,7 @@ def main():
             w.writerow([iid, iid in indicators, c["accepted"], c["quarantined"], c["rejected"]])
 
     if args.emit_sql:
-        files = emit_sql(rows, args.emit_sql)
+        files = emit_sql(rows, args.emit_sql, args.sync_run_id)
         print(f"\nemitted {len(files)} SQL batch files to {args.emit_sql} "
               f"(apply only after explicit import approval)")
 
