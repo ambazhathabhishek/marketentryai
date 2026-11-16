@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyGenerated, evidenceState, generateCountry, isFounderValue, isUnverifiedSuggestion, targetBands, type AssessmentBundle } from "./generate";
-import { buildDemo } from "./demo";
+import { buildDemo, demoBase } from "./demo";
 import { initialState, templateFor } from "./model";
 import { compute } from "./scoring";
 
@@ -81,6 +81,23 @@ describe("evidence classification after edits", () => {
 });
 
 describe("Stockgro demo", () => {
+  it("guided demo starts with the prefilled profile and no countries", () => {
+    const s = demoBase();
+    expect(s.countries).toEqual([]);
+    expect(s.profile.acv).toBe("6000");
+    expect(s.profile.budget).toBe("250000");
+    expect(s.profile.targetSegments).toEqual(["SMEs"]);
+  });
+  it("fills all eight B2B criteria for any chosen countries, with fictional costs", () => {
+    const b: AssessmentBundle = { values: [{ id: "isoc_cicce_use:E_CC", value: 50, year: 2025, flag: null, flagLabel: null }], bands: { "10-19": { value: 1000, year: 2024, flag: null }, "20-49": { value: 500, year: 2024, flag: null }, "50-249": { value: 100, year: 2024, flag: null } } };
+    const s = buildDemo({ DE: b, FR: b, ES: b, IT: b, NL: b }, ["DE", "FR", "ES", "IT", "NL"]);
+    for (const k of s.countries) {
+      expect(s.data[k]!["cac"]!.value).toBe(1500);
+      expect(s.data[k]!["entry_cost"]!.value).toBe(150000);
+      expect(s.data[k]!["competition"]!.value).toBe(3);
+    }
+    expect(compute(evidenceState(s)).ranked).toBeNull();
+  });
   it("uses the brief's assumptions and does not raise evidence coverage when edited", () => {
     const b: AssessmentBundle = { values: [], bands: { "10-19": { value: 1000, year: 2024, flag: null }, "20-49": { value: 500, year: 2024, flag: null }, "50-249": { value: 100, year: 2024, flag: null } } };
     const s = buildDemo({ DE: b, FR: b, NL: b });

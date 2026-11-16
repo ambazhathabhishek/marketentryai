@@ -45,7 +45,7 @@ function FrameworkPage() {
   return (
     <Shell
       title="Evaluation framework"
-      subtitle={`Criteria template for ${state.criteriaModel} SaaS. Edit weights so they total 100%. Each criterion is explained so you know exactly what you're scoring.`}
+      subtitle={`Criteria template for ${state.criteriaModel} SaaS. Adjust how important each factor is to your expansion decision. Weights must total 100%.`}
       actions={
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => confirm("Reset criteria to the default template?") && setCs(() => templateFor(state.criteriaModel))}><RotateCcw className="mr-1.5 h-4 w-4" />Reset template</Button>

@@ -33,7 +33,7 @@ function MarketsPage() {
   const list = COUNTRIES.filter((c) => c.name.toLowerCase().includes(q.toLowerCase()) || c.code.toLowerCase() === q.toLowerCase());
 
   return (
-    <Shell title="Select markets to compare" subtitle="Choose between 2 and 5 European countries. Data you've entered for a removed country is kept in case you add it back.">
+    <Shell title="Select markets to compare" subtitle="Choose 2–5 European markets to compare. Official data availability varies by country — non-EU markets and some size bands have no Eurostat figures, and those inputs will need your own values.">
       <div className="card-elevated mb-6 p-5">
         <div className="mb-3 flex items-center justify-between">
           <span className="text-sm font-medium">Selected <span className="num text-muted-foreground">({sel.length}/5)</span></span>

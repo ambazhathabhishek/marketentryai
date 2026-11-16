@@ -61,7 +61,7 @@ function ProfilePage() {
   return (
     <Shell
       title="Tell us about your company"
-      subtitle="Your business model determines which criteria are used to evaluate each market. Everything is saved in this browser."
+      subtitle="Tell us about your business, or explore the prefilled sample company. Everything is saved in this browser."
       actions={
         <Button variant="outline" size="sm" onClick={() => { if (confirm("Replace current inputs with hypothetical test data for France, Germany and the Netherlands?")) { update(() => illustrativeState()); toast("Illustrative test inputs loaded"); } }}>
           <FlaskConical className="mr-1.5 h-4 w-4" /> Load illustrative example

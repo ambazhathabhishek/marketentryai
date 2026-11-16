@@ -88,7 +88,7 @@ function DataPage() {
   return (
     <Shell
       title="Market data"
-      subtitle="Enter the values you have. Empty fields stay “Not provided” and are excluded from scoring — never estimated."
+      subtitle="Generate a preliminary assessment, review the suggested values and adjust any assumptions. Empty fields stay “Not provided” and are excluded from scoring."
       actions={
         <div className="flex flex-col items-end gap-1">
           <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) onCsv(f); e.target.value = ""; }} />

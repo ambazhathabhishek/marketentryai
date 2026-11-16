@@ -52,17 +52,21 @@ function Dashboard() {
   });
 
   return (
-    <Shell title="Comparison dashboard" subtitle="All scores are calculated in your browser from the data you entered. Adjust weights to see rankings update instantly.">
+    <Shell title="Comparison dashboard" subtitle="Explore how your market comparison changes when you adjust priorities and assumptions.">
       {provisional && (
-        <div className="mb-3 flex items-start gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm">
+        <div className="mb-6 flex items-start gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm">
           <Info className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-          <div>
-            <p className="font-medium">Provisional scenario comparison — not an evidence-backed ranking</p>
-            <p className="text-muted-foreground">Scores below include calculated scenarios and illustrative assumptions. Evidence coverage: {ev.countries.map((c) => `${countryName(c.country)} ${Math.round(c.completeness * 100)}%`).join(", ")} (≥{MIN_COMPLETENESS * 100}% needed). Scores are relative to the selected countries and change if you change assumptions or countries.</p>
+          <div className="min-w-0">
+            <p className="font-medium">Illustrative Scenario Comparison</p>
+            <p className="text-muted-foreground">Provisional results that depend on calculated scenarios and illustrative assumptions. Adjust weights here or assumptions on <Link to="/data" className="underline">Market data</Link> to see how the order changes. An evidence-backed ranking needs ≥{MIN_COMPLETENESS * 100}% verified evidence per country.</p>
+            <div className="mt-2 grid gap-1 text-xs sm:grid-cols-2">
+              <p><span className="font-medium">Assessment completeness:</span> <span className="num">{r.countries.map((c) => `${countryName(c.country)} ${Math.round(c.completeness * 100)}%`).join(" · ")}</span></p>
+              <p><span className="font-medium">Verified evidence coverage:</span> <span className="num">{ev.countries.map((c) => `${countryName(c.country)} ${Math.round(c.completeness * 100)}%`).join(" · ")}</span></p>
+            </div>
           </div>
         </div>
       )}
-      {ev.rankReason ? (
+      {ev.rankReason && !(provisional && ev.totalWeight === 100) ? (
         <div className="mb-6 flex items-start gap-3 rounded-xl border border-warning/40 bg-warning-soft p-4 text-sm">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
           <div>
@@ -98,8 +102,9 @@ function Dashboard() {
                   </div>
                 )}
                 <div className="mt-3">
-                  <div className="mb-1 flex justify-between text-xs"><Tip text={`Shows how much of the weighted assessment is supported by available inputs. Completeness does not guarantee data accuracy. Ranking requires ≥${MIN_COMPLETENESS * 100}%.`}>Data completeness</Tip><span className="num">{Math.round(c.completeness * 100)}%</span></div>
+                  <div className="mb-1 flex justify-between text-xs"><Tip text={`Shows how much of the weighted assessment has a usable input${provisional ? " (including scenario assumptions)" : ""}. Completeness does not guarantee data accuracy. Ranking requires ≥${MIN_COMPLETENESS * 100}%.`}>{provisional ? "Assessment completeness" : "Data completeness"}</Tip><span className="num">{Math.round(c.completeness * 100)}%</span></div>
                   <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className={`h-full rounded-full transition-all ${c.completeness >= MIN_COMPLETENESS ? "bg-success" : "bg-warning"}`} style={{ width: `${c.completeness * 100}%` }} /></div>
+                  {provisional && <p className="num mt-1 text-[11px] text-muted-foreground">Verified evidence {Math.round((ev.countries.find((e) => e.country === c.country)?.completeness ?? 0) * 100)}% (≥{MIN_COMPLETENESS * 100}% for evidence-backed)</p>}
                 </div>
                 {(c.blocked.length > 0 || c.unverified.length > 0) && (
                   <div className="mt-3 space-y-1 text-xs">
