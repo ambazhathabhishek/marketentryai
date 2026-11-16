@@ -22,6 +22,25 @@ export interface DataPoint {
   guided?: GuidedAnswer | undefined;
   /** Original official Eurostat statistic, kept separately when a prefill was accepted. */
   official?: { indicator: string; value: number; year: number; flag: string | null; flagLabel: string | null } | undefined;
+  /** Original suggestion from the preliminary-assessment generator; kept so it can be restored. */
+  generated?: Generated | undefined;
+}
+
+export type GenKind = "official" | "proxy" | "scenario" | "illustrative" | "needs_input";
+export interface Generated {
+  kind: GenKind;
+  value: number | null;
+  basis: string; // where the value comes from, or why input is needed
+  formula?: string | undefined;
+  assumptions?: string[] | undefined;
+}
+export interface GenAssumptions {
+  /** % of target-size enterprises in your sector; null = illustrative default. */
+  sectorShare: number | null;
+  /** % of eligible enterprises you could win; null = illustrative default. */
+  penetration: number | null;
+  /** % of resident population that is your target consumer; null = Needs input. */
+  consumerShare: number | null;
 }
 
 export type Origin = "public" | "estimate" | "assumption";
@@ -70,6 +89,7 @@ export interface AppState {
   feasibility: Record<string, FeasibilityCheck[]>;
   illustrative: boolean;
   weightMode: "recommended" | "custom";
+  genAssumptions?: GenAssumptions | undefined;
 }
 
 export const COUNTRIES: { code: string; name: string; eu: boolean }[] = [

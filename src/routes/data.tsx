@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { Upload, Eraser, Plus, Trash2, LayoutList, Table2, HelpCircle } from "lucide-react";
+import { Upload, Eraser, Plus, Trash2, LayoutList, Table2, HelpCircle, RotateCcw } from "lucide-react";
 import { Shell, StepNav } from "@/components/me/Shell";
 import { GuidedDialog } from "@/components/me/GuidedDialog";
 import { OfficialPreview } from "@/components/me/OfficialPreview";
+import { Generator } from "@/components/me/Generator";
+import { GEN_LABEL, genLabelKey, isAdjusted } from "@/lib/me/generate";
 import { useStore } from "@/lib/me/store";
 import { countryName, emptyPoint, flag, originOf, ORIGIN_LABEL, type CheckStatus, type Criterion, type DataPoint, type Origin } from "@/lib/me/model";
 import { GUIDANCE, GUIDES } from "@/lib/me/guided";
@@ -95,6 +97,7 @@ function DataPage() {
         </div>
       }
     >
+      <Generator />
       <section className="card-elevated mb-6 p-5">
         <p className="mb-3 text-sm font-medium">Four kinds of input</p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -166,7 +169,13 @@ function ValueInput({ c, p, set, compact }: { c: Criterion; p: DataPoint; set: (
   );
 }
 
+const GEN_STYLE: Record<string, string> = {
+  official: "bg-success-soft text-success", proxy: "bg-teal-soft text-teal", scenario: "bg-secondary text-foreground",
+  illustrative: "bg-warning-soft text-warning-text", needs_input: "bg-danger-soft text-destructive", adjusted: "bg-primary/10 text-primary",
+};
 function OriginTag({ p }: { p: DataPoint }) {
+  const g = genLabelKey(p);
+  if (g) return <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${GEN_STYLE[g]}`}>{GEN_LABEL[g]}</span>;
   const o = originOf(p);
   return <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${ORIGIN_STYLE[o]}`}>{ORIGIN_LABEL[o]}</span>;
 }
@@ -185,12 +194,18 @@ function Row({ c, k, p, set }: { c: Criterion; k: string; p: DataPoint; set: (pa
         </div>
         <p className="mt-1 text-xs text-muted-foreground">{c.description}</p>
         {has && (p.source || p.year) && <p className="mt-1 truncate text-xs text-foreground/70">Source: {p.source || "—"}{p.year ? ` (${p.year})` : ""}</p>}
-        {p.official && <p className="mt-1 text-xs text-teal">Eurostat proxy: <span className="num">{p.official.value}</span> ({p.official.year}){p.official.value !== p.value ? " — your value differs" : ""}</p>}
+        {p.generated && <div className="mt-1 space-y-0.5 text-xs text-muted-foreground">
+          <p>{isAdjusted(p) ? `Original suggestion: ${p.generated.value ?? "Needs input"} — ` : ""}{p.generated.basis}</p>
+          {p.generated.formula && <p className="num text-foreground/80">{p.generated.formula}</p>}
+          {p.generated.assumptions && <ul className="list-disc pl-4">{p.generated.assumptions.map((x) => <li key={x}>{x}</li>)}</ul>}
+          {isAdjusted(p) && p.generated.kind !== "needs_input" && <button className="inline-flex items-center gap-1 text-primary underline" onClick={() => set({ ...p, value: p.generated!.value, guided: undefined })}><RotateCcw className="h-3 w-3" />Restore suggestion</button>}
+        </div>}
+        {p.official && !p.generated && <p className="mt-1 text-xs text-teal">Eurostat proxy: <span className="num">{p.official.value}</span> ({p.official.year}){p.official.value !== p.value ? " — your value differs" : ""}</p>}
       </div>
       <div className="flex items-center gap-2">
         <ValueInput c={c} p={p} set={set} />
         <GuidedDialog c={c} p={p} country={countryName(k)} onSave={set} compact />
-        {has && <Button variant="ghost" size="icon" aria-label="Clear value" onClick={() => set(emptyPoint())}><Eraser className="h-4 w-4" /></Button>}
+        {has && <Button variant="ghost" size="icon" aria-label="Clear value" onClick={() => set({ ...emptyPoint(), generated: p.generated })}><Eraser className="h-4 w-4" /></Button>}
       </div>
       <div className="grid grid-cols-[1fr_5rem] gap-2">
         <Input maxLength={300} placeholder="Source name or URL" value={p.source} onChange={(e) => set({ source: e.target.value })} />

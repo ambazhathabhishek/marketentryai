@@ -1,7 +1,8 @@
-# Phase 4: Controlled Eurostat Import
+# Final MVP: Automatic Market Assessment Generator
 
-- [x] Source file checksum matches Phase 3 dry run (c2348fa0…cb80b)
-- [x] Imported 10,962 new accepted observations (20 pilot unchanged); 45 quarantined excluded
-- [x] Read-back reconciliation: 10,982 rows, 0 field mismatches, 0 duplicates
-- [x] Idempotent re-run inserted 0 rows; all unpublished, not scoring-approved; public access blocked
-- [ ] Next phase (publishing / scoring connection) — awaiting explicit user approval
+- [x] Generate Preliminary Assessment on Market Data (all criteria per country)
+- [x] Eurostat proxies + size-band enterprise counts; revenue / consumer scenarios; illustrative neutral 1–5; Needs input
+- [x] Founder-adjusted label, restore, keep founder values on regeneration
+- [x] Evidence-backed vs provisional dashboard; hide low-coverage scores
+- [x] Tests (11 unit + browser B2B 2/3/5, B2C 3)
+- [ ] Stockgro sample demo — awaiting approval

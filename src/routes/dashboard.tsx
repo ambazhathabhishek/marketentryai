@@ -6,6 +6,7 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip as RTo
 import { Shell, StepNav } from "@/components/me/Shell";
 import { useStore } from "@/lib/me/store";
 import { compute, MIN_COMPLETENESS } from "@/lib/me/scoring";
+import { evidenceState, hasProvisional } from "@/lib/me/generate";
 import { countryName, flag, formatValue, normalizeWeights, setWeightBalanced } from "@/lib/me/model";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
@@ -30,7 +31,14 @@ const fmt = (n: number | null, d = 1) => (n === null ? "—" : n.toFixed(d));
 
 function Dashboard() {
   const { state, update } = useStore();
-  const r = useMemo(() => compute(state), [state]);
+  // Evidence-backed results exclude unchanged scenario/illustrative suggestions; the
+  // provisional comparison uses every value. Same scoring engine for both.
+  const { ev, r, provisional } = useMemo(() => {
+    const ev = compute(evidenceState(state));
+    const provisional = !ev.ranked && hasProvisional(state);
+    return { ev, r: provisional ? compute(state) : ev, provisional };
+  }, [state]);
+  const insightsR = provisional ? { ...r, ranked: null, rankReason: ev.rankReason } : r;
   const order = r.ranked ?? r.countries;
   const [hover, setHover] = useState<string | null>(null);
 
@@ -45,13 +53,22 @@ function Dashboard() {
 
   return (
     <Shell title="Comparison dashboard" subtitle="All scores are calculated in your browser from the data you entered. Adjust weights to see rankings update instantly.">
-      {r.rankReason ? (
+      {provisional && (
+        <div className="mb-3 flex items-start gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm">
+          <Info className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+          <div>
+            <p className="font-medium">Provisional scenario comparison — not an evidence-backed ranking</p>
+            <p className="text-muted-foreground">Scores below include calculated scenarios and illustrative assumptions. Evidence coverage: {ev.countries.map((c) => `${countryName(c.country)} ${Math.round(c.completeness * 100)}%`).join(", ")} (≥{MIN_COMPLETENESS * 100}% needed). Scores are relative to the selected countries and change if you change assumptions or countries.</p>
+          </div>
+        </div>
+      )}
+      {ev.rankReason ? (
         <div className="mb-6 flex items-start gap-3 rounded-xl border border-warning/40 bg-warning-soft p-4 text-sm">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
           <div>
-            <p className="font-medium">{r.totalWeight === 100 ? "Insufficient data to rank confidently" : "Ranking paused"}</p>
-            <p className="text-muted-foreground">{r.rankReason} Partial scores below are shown for reference only. <Link to="/data" className="underline">Add market data</Link>.</p>
-            {r.totalWeight !== 100 && <Button size="sm" className="mt-2" onClick={() => update((s) => ({ ...s, criteria: normalizeWeights(s.criteria) }))}><Scale className="mr-1.5 h-4 w-4" />Normalize weights</Button>}
+            <p className="font-medium">{ev.totalWeight === 100 ? "Insufficient evidence to rank confidently" : "Ranking paused"}</p>
+            <p className="text-muted-foreground">{ev.rankReason} Partial scores below are shown for reference only. <Link to="/data" className="underline">Add market data</Link>.</p>
+            {ev.totalWeight !== 100 && <Button size="sm" className="mt-2" onClick={() => update((s) => ({ ...s, criteria: normalizeWeights(s.criteria) }))}><Scale className="mr-1.5 h-4 w-4" />Normalize weights</Button>}
           </div>
         </div>
       ) : null}
@@ -64,15 +81,22 @@ function Dashboard() {
               <div key={c.country} className="card-elevated p-5">
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="num text-xs uppercase tracking-widest text-muted-foreground">{r.ranked ? `Rank #${i + 1}` : "Unranked"}</p>
+                    <p className="num text-xs uppercase tracking-widest text-muted-foreground">{r.ranked ? `${provisional ? "Provisional #" : "Rank #"}${i + 1}` : "Unranked"}</p>
                     <h3 className="mt-1 text-xl">{flag(c.country)} {countryName(c.country)}</h3>
                   </div>
-                  {r.ranked && i === 0 && <Trophy className="h-5 w-5 text-warning" />}
+                  {r.ranked && !provisional && i === 0 && <Trophy className="h-5 w-5 text-warning" />}
                 </div>
-                <div className="mt-3 flex items-baseline gap-1">
-                  <span className="num text-4xl font-medium text-primary">{fmt(c.score)}</span>
-                  <span className="text-sm text-muted-foreground">/ 100</span>
-                </div>
+                {c.completeness >= MIN_COMPLETENESS ? (
+                  <div className="mt-3 flex items-baseline gap-1">
+                    <span className="num text-4xl font-medium text-primary">{fmt(c.score)}</span>
+                    <span className="text-sm text-muted-foreground">/ 100{provisional ? " · scenario" : ""}</span>
+                  </div>
+                ) : (
+                  <div className="mt-3">
+                    <p className="text-lg font-medium text-muted-foreground">Insufficient coverage</p>
+                    <p className="num text-xs text-muted-foreground">Partial score {fmt(c.score)} — reference only</p>
+                  </div>
+                )}
                 <div className="mt-3">
                   <div className="mb-1 flex justify-between text-xs"><Tip text={`Shows how much of the weighted assessment is supported by available inputs. Completeness does not guarantee data accuracy. Ranking requires ≥${MIN_COMPLETENESS * 100}%.`}>Data completeness</Tip><span className="num">{Math.round(c.completeness * 100)}%</span></div>
                   <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className={`h-full rounded-full transition-all ${c.completeness >= MIN_COMPLETENESS ? "bg-success" : "bg-warning"}`} style={{ width: `${c.completeness * 100}%` }} /></div>
@@ -87,7 +111,7 @@ function Dashboard() {
             ))}
           </div>
 
-          <Insights r={r} />
+          <Insights r={insightsR} />
 
           <Panel title="Weighted score comparison" desc="Compare overall market attractiveness based on your selected criteria and their importance. Higher scores indicate stronger performance under your assumptions." tip="Score = Σ(normalized criterion score × weight) ÷ Σ(weights with usable data). Range 0–100.">
             <ResponsiveContainer width="100%" height={Math.max(160, scoreData.length * 56)}>
