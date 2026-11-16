@@ -127,12 +127,12 @@ export function compareDataset(stored: StoredObservation[], live: JsonStat): Com
       res.errors.push({ message: `Dimension mismatch: stored [${keys}] vs live [${[...ids].sort().join(",")}]`, row_ref: String(o.id) });
       continue;
     }
-    if (dims.unit !== undefined && dims.unit !== o.unit) {
-      res.errors.push({ message: `Unit mismatch: column ${o.unit} vs dimension ${dims.unit}`, row_ref: String(o.id) });
+    if (dims["unit"] !== undefined && dims["unit"] !== o.unit) {
+      res.errors.push({ message: `Unit mismatch: column ${o.unit} vs dimension ${dims["unit"]}`, row_ref: String(o.id) });
       continue;
     }
-    if (dims.geo !== o.country_iso2 && !(o.country_iso2 === "GR" && dims.geo === "EL")) {
-      res.errors.push({ message: `Country mismatch: ${o.country_iso2} vs geo ${dims.geo}`, row_ref: String(o.id) });
+    if (dims["geo"] !== o.country_iso2 && !(o.country_iso2 === "GR" && dims["geo"] === "EL")) {
+      res.errors.push({ message: `Country mismatch: ${o.country_iso2} vs geo ${dims["geo"]}`, row_ref: String(o.id) });
       continue;
     }
     const sk = seriesKey(o.indicator_id, toApiDims(o.api_dimensions));
