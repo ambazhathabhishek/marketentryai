@@ -16,3 +16,6 @@
 - The CSV import format and criterion IDs are a public contract; never rename criterion IDs.
 - Official Eurostat statistics live in Cloud tables (eu_countries, eurostat_datasets, indicators, observation_flags, market_observations + history, sync_runs/errors, eurostat_csv_staging); founder assumptions stay in browser storage — never mix them, because official vs user data provenance is a product promise.
 - market_observations: NULL value = missing (never 0); uniqueness covers all dimensions incl. md5(extra_dimensions); updates/deletes are archived by trigger; writes only via service_role.
+- Observation value/status coherence is enforced by DB CHECK constraints (missing/confidential ⇒ NULL; reported ⇒ numeric); never rely on the importer alone.
+- Eurostat flag quality class is derived (classify_eurostat_flag / market_observation_quality view), never written over the original flag or quality column.
+- Live Eurostat API uses `size_emp` (not `size_empl`); translate stored api_dimensions_json keys when querying.

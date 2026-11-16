@@ -15,6 +15,13 @@
       "when": 1791928227393,
       "tag": "0001_reference_v2_provenance",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794854580264,
+      "tag": "0002_observation_integrity_and_quality_policy",
+      "breakpoints": true
     }
   ]
 }

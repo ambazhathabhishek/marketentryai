@@ -524,10 +524,53 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      market_observation_quality: {
+        Row: {
+          id: number | null
+          is_break_in_series: boolean | null
+          is_estimated: boolean | null
+          is_low_reliability: boolean | null
+          is_provisional: boolean | null
+          original_flag: string | null
+          quality_class: string | null
+          scoring_guidance: string | null
+          source_observation_id: string | null
+        }
+        Insert: {
+          id?: number | null
+          is_break_in_series?: never
+          is_estimated?: never
+          is_low_reliability?: never
+          is_provisional?: never
+          original_flag?: string | null
+          quality_class?: never
+          scoring_guidance?: never
+          source_observation_id?: string | null
+        }
+        Update: {
+          id?: number | null
+          is_break_in_series?: never
+          is_estimated?: never
+          is_low_reliability?: never
+          is_provisional?: never
+          original_flag?: string | null
+          quality_class?: never
+          scoring_guidance?: never
+          source_observation_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "market_observations_flag_fkey"
+            columns: ["original_flag"]
+            isOneToOne: false
+            referencedRelation: "observation_flags"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
     }
     Functions: {
-      [_ in never]: never
+      classify_eurostat_flag: { Args: { _flag: string }; Returns: string }
     }
     Enums: {
       obs_quality:
