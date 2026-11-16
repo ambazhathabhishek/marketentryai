@@ -14,6 +14,7 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DataRouteImport } from './routes/data'
 import { Route as FrameworkRouteImport } from './routes/framework'
 import { Route as MarketsRouteImport } from './routes/markets'
+import { Route as ApiPublicJobsEurostatCheckRouteImport } from './routes/api/public/jobs/eurostat-check'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,6 +41,12 @@ const MarketsRoute = MarketsRouteImport.update({
   path: '/markets',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsEurostatCheckRoute =
+  ApiPublicJobsEurostatCheckRouteImport.update({
+    id: '/api/public/jobs/eurostat-check',
+    path: '/api/public/jobs/eurostat-check',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -47,6 +54,7 @@ export interface FileRoutesByFullPath {
   '/data': typeof DataRoute
   '/framework': typeof FrameworkRoute
   '/markets': typeof MarketsRoute
+  '/api/public/jobs/eurostat-check': typeof ApiPublicJobsEurostatCheckRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -54,6 +62,7 @@ export interface FileRoutesByTo {
   '/data': typeof DataRoute
   '/framework': typeof FrameworkRoute
   '/markets': typeof MarketsRoute
+  '/api/public/jobs/eurostat-check': typeof ApiPublicJobsEurostatCheckRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -62,13 +71,33 @@ export interface FileRoutesById {
   '/data': typeof DataRoute
   '/framework': typeof FrameworkRoute
   '/markets': typeof MarketsRoute
+  '/api/public/jobs/eurostat-check': typeof ApiPublicJobsEurostatCheckRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/dashboard' | '/data' | '/framework' | '/markets'
+  fullPaths:
+    | '/'
+    | '/dashboard'
+    | '/data'
+    | '/framework'
+    | '/markets'
+    | '/api/public/jobs/eurostat-check'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dashboard' | '/data' | '/framework' | '/markets'
-  id: '__root__' | '/' | '/dashboard' | '/data' | '/framework' | '/markets'
+  to:
+    | '/'
+    | '/dashboard'
+    | '/data'
+    | '/framework'
+    | '/markets'
+    | '/api/public/jobs/eurostat-check'
+  id:
+    | '__root__'
+    | '/'
+    | '/dashboard'
+    | '/data'
+    | '/framework'
+    | '/markets'
+    | '/api/public/jobs/eurostat-check'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -77,6 +106,7 @@ export interface RootRouteChildren {
   DataRoute: typeof DataRoute
   FrameworkRoute: typeof FrameworkRoute
   MarketsRoute: typeof MarketsRoute
+  ApiPublicJobsEurostatCheckRoute: typeof ApiPublicJobsEurostatCheckRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -116,6 +146,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MarketsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/eurostat-check': {
+      id: '/api/public/jobs/eurostat-check'
+      path: '/api/public/jobs/eurostat-check'
+      fullPath: '/api/public/jobs/eurostat-check'
+      preLoaderRoute: typeof ApiPublicJobsEurostatCheckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -125,6 +162,7 @@ const rootRouteChildren: RootRouteChildren = {
   DataRoute: DataRoute,
   FrameworkRoute: FrameworkRoute,
   MarketsRoute: MarketsRoute,
+  ApiPublicJobsEurostatCheckRoute: ApiPublicJobsEurostatCheckRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

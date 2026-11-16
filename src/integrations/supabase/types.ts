@@ -44,6 +44,107 @@ export type Database = {
         }
         Relationships: []
       }
+      eurostat_change_review: {
+        Row: {
+          api_dimensions: Json
+          change_key: string
+          change_type: string
+          country_iso2: string | null
+          dataset_code: string
+          eurostat_updated_at: string | null
+          first_detected_at: string
+          id: number
+          indicator_id: string | null
+          last_detected_at: string
+          live_flag: string | null
+          live_value: number | null
+          observation_id: number | null
+          review_status: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          stored_flag: string | null
+          stored_value: number | null
+          sync_run_id: string
+          times_detected: number
+          year: number
+        }
+        Insert: {
+          api_dimensions: Json
+          change_key: string
+          change_type: string
+          country_iso2?: string | null
+          dataset_code: string
+          eurostat_updated_at?: string | null
+          first_detected_at?: string
+          id?: never
+          indicator_id?: string | null
+          last_detected_at?: string
+          live_flag?: string | null
+          live_value?: number | null
+          observation_id?: number | null
+          review_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          stored_flag?: string | null
+          stored_value?: number | null
+          sync_run_id: string
+          times_detected?: number
+          year: number
+        }
+        Update: {
+          api_dimensions?: Json
+          change_key?: string
+          change_type?: string
+          country_iso2?: string | null
+          dataset_code?: string
+          eurostat_updated_at?: string | null
+          first_detected_at?: string
+          id?: never
+          indicator_id?: string | null
+          last_detected_at?: string
+          live_flag?: string | null
+          live_value?: number | null
+          observation_id?: number | null
+          review_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          stored_flag?: string | null
+          stored_value?: number | null
+          sync_run_id?: string
+          times_detected?: number
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "eurostat_change_review_dataset_code_fkey"
+            columns: ["dataset_code"]
+            isOneToOne: false
+            referencedRelation: "eurostat_datasets"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "eurostat_change_review_observation_id_fkey"
+            columns: ["observation_id"]
+            isOneToOne: false
+            referencedRelation: "market_observation_quality"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "eurostat_change_review_observation_id_fkey"
+            columns: ["observation_id"]
+            isOneToOne: false
+            referencedRelation: "market_observations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "eurostat_change_review_sync_run_id_fkey"
+            columns: ["sync_run_id"]
+            isOneToOne: false
+            referencedRelation: "sync_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       eurostat_csv_staging: {
         Row: {
           age_group: string | null
@@ -522,6 +623,24 @@ export type Database = {
           },
         ]
       }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       market_observation_quality: {
@@ -571,8 +690,16 @@ export type Database = {
     }
     Functions: {
       classify_eurostat_flag: { Args: { _flag: string }; Returns: string }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
+      app_role: "admin" | "user"
       obs_quality:
         | "ok"
         | "provisional"
@@ -710,6 +837,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      app_role: ["admin", "user"],
       obs_quality: [
         "ok",
         "provisional",

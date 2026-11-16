@@ -19,3 +19,4 @@
 - Observation value/status coherence is enforced by DB CHECK constraints (missing/confidential ⇒ NULL; reported ⇒ numeric); never rely on the importer alone.
 - Eurostat flag quality class is derived (classify_eurostat_flag / market_observation_quality view), never written over the original flag or quality column.
 - Live Eurostat API uses `size_emp` (not `size_empl`); translate stored api_dimensions_json keys when querying.
+- Scheduled Eurostat checks (src/lib/eurostat, /api/public/jobs/eurostat-check) are read-only: they write only sync_runs, sync_errors and eurostat_change_review, never market_observations; applying staged changes requires a separate admin-approved step.
