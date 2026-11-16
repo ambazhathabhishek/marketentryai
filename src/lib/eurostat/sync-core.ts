@@ -103,9 +103,11 @@ export function compareDataset(stored: StoredObservation[], live: JsonStat): Com
   const pos = (dims: Record<string, string>): number | null => {
     let p = 0;
     for (let i = 0; i < ids.length; i++) {
-      const j = idx(ids[i])[dims[ids[i]]];
+      const k = ids[i] as string;
+      const v = dims[k];
+      const j = v === undefined ? undefined : idx(k)[v];
       if (j === undefined) return null;
-      p = p * live.size[i] + j;
+      p = p * (live.size[i] ?? 0) + j;
     }
     return p;
   };

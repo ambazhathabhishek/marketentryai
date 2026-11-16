@@ -29,11 +29,11 @@ describe("Eurostat read-only comparison", () => {
   });
   it("detects a simulated revised value", () => {
     const r = compareDataset([obs(1, "DE", 2024, "100")], live({ DE2024: [101] }, ["2024"]));
-    expect(r.changes[0]).toMatchObject({ change_type: "revised_value", stored_value: "100", live_value: "101" });
+    expect(r.changes[0]!).toMatchObject({ change_type: "revised_value", stored_value: "100", live_value: "101" });
   });
   it("detects a revised flag and keeps combined flags intact", () => {
     const r = compareDataset([obs(1, "DE", 2024, "5", "e")], live({ DE2024: [5, "bep"] }, ["2024"]));
-    expect(r.changes[0]).toMatchObject({ change_type: "revised_flag", stored_flag: "e", live_flag: "bep" });
+    expect(r.changes[0]!).toMatchObject({ change_type: "revised_flag", stored_flag: "e", live_flag: "bep" });
   });
   it("treats a genuine zero as a value, not as missing", () => {
     const r = compareDataset([obs(1, "DE", 2024, "0")], live({ DE2024: [0] }, ["2024"]));
@@ -41,7 +41,7 @@ describe("Eurostat read-only comparison", () => {
   });
   it("reports a missing cell without deleting and keeps the value NULL", () => {
     const r = compareDataset([obs(1, "DE", 2024, "7")], live({}, ["2024"]));
-    expect(r.changes[0]).toMatchObject({ change_type: "missing_from_api", live_value: null });
+    expect(r.changes[0]!).toMatchObject({ change_type: "missing_from_api", live_value: null });
   });
   it("detects a new year for an existing series", () => {
     const r = compareDataset([obs(1, "DE", 2024, "7")], live({ DE2024: [7], DE2025: [8, "p"] }));
@@ -49,16 +49,16 @@ describe("Eurostat read-only comparison", () => {
   });
   it("flags duplicate stored observations", () => {
     const r = compareDataset([obs(1, "DE", 2024, "7"), obs(2, "DE", 2024, "7")], live({ DE2024: [7] }, ["2024"]));
-    expect(r.errors[0].message).toMatch(/Duplicate/); expect(r.matched).toBe(1);
+    expect(r.errors[0]!.message).toMatch(/Duplicate/); expect(r.matched).toBe(1);
   });
   it("gives the same change key on repeat runs (safe to repeat)", () => {
     const a = compareDataset([obs(1, "DE", 2024, "100")], live({ DE2024: [101] }, ["2024"]));
     const b = compareDataset([obs(1, "DE", 2024, "100")], live({ DE2024: [101] }, ["2024"]));
-    expect(a.changes[0].change_key).toBe(b.changes[0].change_key);
+    expect(a.changes[0]!.change_key).toBe(b.changes[0]!.change_key);
   });
   it("rejects a dimension mismatch", () => {
     const o = { ...obs(1, "DE", 2024, "1"), api_dimensions: { geo: "DE", nace_r2: "C" } };
-    expect(compareDataset([o], live({ DE2024: [1] }, ["2024"])).errors[0].message).toMatch(/Dimension mismatch/);
+    expect(compareDataset([o], live({ DE2024: [1] }, ["2024"])).errors[0]!.message).toMatch(/Dimension mismatch/);
   });
   it("normalises numbers exactly", () => { expect(normNum("12.500")).toBe("12.5"); expect(normNum(1e7)).toBe("10000000"); });
   it("throws after retries when Eurostat is unavailable", async () => {
