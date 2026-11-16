@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { Upload, Eraser, Plus, Trash2, LayoutList, Table2, HelpCircle } from "lucide-react";
 import { Shell, StepNav } from "@/components/me/Shell";
 import { GuidedDialog } from "@/components/me/GuidedDialog";
+import { OfficialPreview } from "@/components/me/OfficialPreview";
 import { useStore } from "@/lib/me/store";
 import { countryName, emptyPoint, flag, originOf, ORIGIN_LABEL, type CheckStatus, type Criterion, type DataPoint, type Origin } from "@/lib/me/model";
 import { GUIDANCE, GUIDES } from "@/lib/me/guided";
@@ -131,6 +132,7 @@ function DataPage() {
               <div className="card-elevated divide-y">
                 {state.criteria.map((c) => <Row key={c.id} c={c} k={k} p={state.data[k]?.[c.id] ?? emptyPoint()} set={(patch) => setPoint(k, c.id, patch)} />)}
               </div>
+              <OfficialPreview country={k} model={state.criteriaModel} />
               <Feasibility k={k} />
             </TabsContent>
           ))}

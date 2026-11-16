@@ -20,3 +20,4 @@
 - Eurostat flag quality class is derived (classify_eurostat_flag / market_observation_quality view), never written over the original flag or quality column.
 - Live Eurostat API uses `size_emp` (not `size_empl`); translate stored api_dimensions_json keys when querying.
 - Scheduled Eurostat checks (src/lib/eurostat, /api/public/jobs/eurostat-check) are read-only: they write only sync_runs, sync_errors and eurostat_change_review, never market_observations; applying staged changes requires a separate admin-approved step.
+- Official Eurostat preview (src/lib/eurostat/preview-*.ts, OfficialPreview) is display-only: an allowlist pins each series' full dimensions server-side, excludes low-reliability flags, and never writes into criteria data or scoring.
