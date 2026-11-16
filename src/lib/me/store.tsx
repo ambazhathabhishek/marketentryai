@@ -1,3 +1,4 @@
+import type React from "react";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { initialState, type AppState } from "./model";
 
@@ -8,7 +9,10 @@ type Ctx = {
   state: AppState; update: (fn: (s: AppState) => AppState) => void; reset: () => void; hydrated: boolean;
   demo: boolean; startDemo: (s: AppState) => void; exitDemo: () => void;
 };
-const StoreCtx = createContext<Ctx | null>(null);
+// Keep one context instance across hot reloads; otherwise a reloaded module creates a new
+// context that the already-mounted provider doesn't supply ("useStore outside provider").
+const g = globalThis as { __meStoreCtx?: React.Context<Ctx | null> };
+const StoreCtx = (g.__meStoreCtx ??= createContext<Ctx | null>(null));
 
 const load = (key: string): AppState | null => {
   try {
