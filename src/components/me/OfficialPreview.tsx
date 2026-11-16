@@ -2,9 +2,18 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getOfficialPreview } from "@/lib/eurostat/preview.functions";
 import { PREVIEW_INDICATORS } from "@/lib/eurostat/preview-config";
-import type { BusinessModel } from "@/lib/me/model";
+import { useState } from "react";
+import { prefillPoint, prefillTarget } from "@/lib/eurostat/prefill";
+import type { BusinessModel, DataPoint, Profile } from "@/lib/me/model";
+import { Button } from "@/components/ui/button";
 
-export function OfficialPreview({ country, model }: { country: string; model: BusinessModel }) {
+type Props = {
+  country: string; model: BusinessModel; profile: Profile; criteria: { id: string; name: string }[];
+  points: Record<string, DataPoint | undefined>; onAccept: (criterionId: string, p: DataPoint) => void;
+};
+
+export function OfficialPreview({ country, model, profile, criteria, points, onAccept }: Props) {
+  const [declined, setDeclined] = useState<Record<string, boolean>>({});
   const fetchPreview = useServerFn(getOfficialPreview);
   const q = useQuery({ queryKey: ["official-preview", country], queryFn: () => fetchPreview({ data: { country } }), staleTime: 3600_000 });
   const inds = PREVIEW_INDICATORS.filter((i) => model === "Hybrid" || i.model === model);
@@ -35,7 +44,29 @@ export function OfficialPreview({ country, model }: { country: string; model: Bu
                       <p className="num text-sm font-medium">{v.value.toLocaleString("en-GB")} <span className="text-xs font-normal text-muted-foreground">{ind.unitLabel}</span></p>
                       <p className="text-xs text-muted-foreground">Reference year <span className="num">{v.year}</span></p>
                       {v.flag && <p className="text-xs text-warning-text">Flag <span className="num">{v.flag}</span>: {v.flagLabel}</p>}
+                      {v.year !== null && v.year !== ind.years[0] && <p className="text-xs text-warning-text">Older reference year than the preferred {ind.years[0]}</p>}
                     </>}
+                {v && v.value !== null && v.year !== null && (() => {
+                  const d = prefillTarget(ind.id, model, profile, criteria.map((c) => c.id));
+                  if (d.criterionId === null) return ind.role === "proxy" ? <p className="mt-1 text-xs text-muted-foreground">Context only: {d.reason}</p> : null;
+                  const cid = d.criterionId;
+                  const cname = criteria.find((c) => c.id === cid)?.name ?? cid;
+                  const cur = points[cid];
+                  const snap = { indicator: ind.id, value: v.value, year: v.year, flag: v.flag, flagLabel: v.flagLabel };
+                  const inUse = cur?.official?.indicator === ind.id && cur.value === v.value;
+                  if (inUse) return <p className="mt-1 text-xs text-success">Used for “{cname}”</p>;
+                  if (declined[ind.id]) return <button className="mt-1 text-xs text-muted-foreground underline" onClick={() => setDeclined((x) => ({ ...x, [ind.id]: false }))}>Declined — show suggestion again</button>;
+                  return (
+                    <div className="mt-2 flex flex-wrap gap-1.5 sm:justify-end">
+                      <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => {
+                        if (cur && cur.value !== null && !window.confirm(`Replace your current “${cname}” value (${cur.value}) with the Eurostat proxy ${v.value}?`)) return;
+                        onAccept(cid, prefillPoint(ind, snap));
+                      }}>Use this data in my assessment</Button>
+                      <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setDeclined((x) => ({ ...x, [ind.id]: true }))}>Decline</Button>
+                      <p className="w-full text-[11px] text-muted-foreground sm:text-right">Fills “{cname}” as an Eurostat proxy, not verified product demand. You can edit it afterwards.</p>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           );

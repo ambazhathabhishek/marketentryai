@@ -132,7 +132,7 @@ function DataPage() {
               <div className="card-elevated divide-y">
                 {state.criteria.map((c) => <Row key={c.id} c={c} k={k} p={state.data[k]?.[c.id] ?? emptyPoint()} set={(patch) => setPoint(k, c.id, patch)} />)}
               </div>
-              <OfficialPreview country={k} model={state.criteriaModel} />
+              <OfficialPreview country={k} model={state.criteriaModel} profile={state.profile} criteria={state.criteria} points={state.data[k] ?? {}} onAccept={(cid, p) => setPoint(k, cid, p)} />
               <Feasibility k={k} />
             </TabsContent>
           ))}
@@ -185,6 +185,7 @@ function Row({ c, k, p, set }: { c: Criterion; k: string; p: DataPoint; set: (pa
         </div>
         <p className="mt-1 text-xs text-muted-foreground">{c.description}</p>
         {has && (p.source || p.year) && <p className="mt-1 truncate text-xs text-foreground/70">Source: {p.source || "—"}{p.year ? ` (${p.year})` : ""}</p>}
+        {p.official && <p className="mt-1 text-xs text-teal">Eurostat proxy: <span className="num">{p.official.value}</span> ({p.official.year}){p.official.value !== p.value ? " — your value differs" : ""}</p>}
       </div>
       <div className="flex items-center gap-2">
         <ValueInput c={c} p={p} set={set} />

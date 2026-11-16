@@ -20,6 +20,8 @@ export interface DataPoint {
   /** Optional evidence type; inferred from source when absent (older data). */
   origin?: Origin | undefined;
   guided?: GuidedAnswer | undefined;
+  /** Original official Eurostat statistic, kept separately when a prefill was accepted. */
+  official?: { indicator: string; value: number; year: number; flag: string | null; flagLabel: string | null } | undefined;
 }
 
 export type Origin = "public" | "estimate" | "assumption";

@@ -21,3 +21,4 @@
 - Live Eurostat API uses `size_emp` (not `size_empl`); translate stored api_dimensions_json keys when querying.
 - Scheduled Eurostat checks (src/lib/eurostat, /api/public/jobs/eurostat-check) are read-only: they write only sync_runs, sync_errors and eurostat_change_review, never market_observations; applying staged changes requires a separate admin-approved step.
 - Official Eurostat preview (src/lib/eurostat/preview-*.ts, OfficialPreview) is display-only: an allowlist pins each series' full dimensions server-side, excludes low-reliability flags, and never writes into criteria data or scoring.
+- Smart prefill (src/lib/eurostat/prefill.ts) is founder-triggered only: an explicit accept copies an allowlisted proxy into a criterion (with the original kept in DataPoint.official); suitability rules are deterministic and nothing auto-fills on load.
