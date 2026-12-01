@@ -29,6 +29,13 @@
       "when": 1794855396392,
       "tag": "0003_eurostat_change_review",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796084911989,
+      "tag": "0004_restrict_observation_flags",
+      "breakpoints": true
     }
   ]
 }
