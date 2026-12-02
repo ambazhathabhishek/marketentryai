@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyGenerated, evidenceState, generateCountry, isFounderValue, isUnverifiedSuggestion, targetBands, type AssessmentBundle } from "./generate";
-import { buildDemo, demoBase } from "./demo";
+import { buildDemo, DEMO_DISCLOSURE, demoBase } from "./demo";
 import { initialState, templateFor } from "./model";
 import { compute } from "./scoring";
 
@@ -80,10 +80,12 @@ describe("evidence classification after edits", () => {
   });
 });
 
-describe("Stockgro demo", () => {
+describe("StockPulse demo", () => {
   it("guided demo starts with the prefilled profile and no countries", () => {
     const s = demoBase();
     expect(s.countries).toEqual([]);
+    expect(s.profile.companyName).toBe("StockPulse (fictional demo)");
+    expect(DEMO_DISCLOSURE.startsWith("StockPulse is a fictional company")).toBe(true);
     expect(s.profile.acv).toBe("6000");
     expect(s.profile.budget).toBe("250000");
     expect(s.profile.targetSegments).toEqual(["SMEs"]);

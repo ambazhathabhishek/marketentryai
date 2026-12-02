@@ -24,7 +24,7 @@ export function DemoSection() {
         <p className="mt-1 text-sm text-muted-foreground">See how MarketEntry AI compares European markets using official statistics, transparent estimates and customizable business priorities. Load a prefilled sample company, pick any 2–5 markets and generate a complete illustrative assessment.</p>
       </div>
       <Button size="lg" className="w-full shrink-0 sm:w-auto" onClick={run} disabled={busy}>
-        <PlayCircle className="mr-2 h-4 w-4" />{busy ? "Loading demo…" : "Try Stockgro Demo"}
+        <PlayCircle className="mr-2 h-4 w-4" />{busy ? "Loading demo…" : "Try StockPulse Demo"}
       </Button>
     </section>
   );

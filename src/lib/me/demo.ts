@@ -1,11 +1,11 @@
-// Fictional Stockgro sample. Official figures come only from the Eurostat bundle passed in;
+// Fictional StockPulse sample. Official figures come only from the Eurostat bundle passed in;
 // commercial inputs are labelled illustrative demo assumptions.
 import { applyGenerated, generateCountry, type AssessmentBundle } from "./generate";
 import { defaultChecks, initialState, templateFor, type AppState, type DataPoint } from "./model";
 
 /** Example selection used in tests; the guided demo lets visitors choose their own 2–5 markets. */
 export const DEMO_COUNTRIES = ["DE", "FR", "NL"];
-export const DEMO_DISCLOSURE = "Stockgro is a fictional company created to demonstrate MarketEntry AI. Market statistics are sourced from Eurostat where available. Commercial assumptions and scenario scores are illustrative and can be adjusted.";
+export const DEMO_DISCLOSURE = "StockPulse is a fictional company created to demonstrate MarketEntry AI. Market statistics are sourced from Eurostat where available. Commercial assumptions and scenario scores are illustrative and can be adjusted.";
 /** Fictional, identical across countries, so they never differentiate markets on their own. */
 export const DEMO_COSTS = { cac: 1500, entry_cost: 150000 } as const;
 
@@ -18,7 +18,7 @@ export function demoBase(): AppState {
   const s = initialState();
   return {
     ...s,
-    profile: { ...s.profile, companyName: "Stockgro (fictional demo)", product: "B2B inventory management and demand forecasting SaaS.", businessModel: "B2B",
+    profile: { ...s.profile, companyName: "StockPulse (fictional demo)", product: "B2B inventory management and demand forecasting SaaS.", businessModel: "B2B",
       category: "Productivity", stage: "Early-stage", objective: "Customer Growth", budget: "250000", acv: "6000",
       targetSegments: ["SMEs"], targetCustomers: "Small and medium-sized enterprises (10–249 employees)" },
     countries: [], criteriaModel: "B2B", criteria: templateFor("B2B"), feasibility: {},
